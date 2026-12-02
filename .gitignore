@@ -119,4 +119,6 @@ temp/
 .cache/
 *.bak
 *.orig
-*.rej
+*.re###SOA-Project-Lab.df#
+SOA Project Clinic Appointment System V2.pdf
+DOCTOR_SCHEDULE_GUIDE.md
