@@ -90,11 +90,3 @@ CREATE TABLE notification_log (
   sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
--- ------------------------------------------------------------------------------
--- Database User Setup (Ground Rule requirement)
--- ------------------------------------------------------------------------------
--- Create a limited database user for the services to use.
--- IMPORTANT: Change 'choose_a_password' to a secure password and update your Python config.py files!
-CREATE USER IF NOT EXISTS 'clinic_user'@'localhost' IDENTIFIED BY 'choose_a_password';
-GRANT SELECT, INSERT, UPDATE ON clinic_system.* TO 'clinic_user'@'localhost';
-FLUSH PRIVILEGES;
