@@ -4,9 +4,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#0E1A5C">
     <meta name="description" content="Find an available doctor and book your clinic appointment.">
     <title>Book an appointment — MediBook</title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
     <script src="js/app.js" defer></script>
 </head>
@@ -36,7 +40,7 @@
         <nav class="navbar" aria-label="Main navigation">
             <a class="brand" href="index.jsp" aria-label="MediBook home">
                 <span class="brand__mark" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3.5l2-5 4 10 2-5H21"/></svg>
+                    <img class="brand__mark-img" src="assets/logo-mark.svg" alt="" width="42" height="42">
                 </span>
                 <span class="brand__name">Medi<span>Book</span><span class="brand__tag">Clinic appointments</span></span>
             </a>

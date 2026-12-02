@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="MediBook">
+  <defs>
+    <linearGradient id="mb-pin-gradient" x1="8" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#055AC8"/>
+      <stop offset="0.55" stop-color="#16A38A"/>
+      <stop offset="1" stop-color="#74D66B"/>
+    </linearGradient>
+    <radialGradient id="mb-pin-highlight" cx="0.5" cy="0.08" r="0.75">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.28"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="mb-pin-shade" cx="0.12" cy="0.92" r="0.9">
+      <stop offset="0" stop-color="#093B9C" stop-opacity="0.24"/>
+      <stop offset="1" stop-color="#093B9C" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="mb-pin-clip">
+      <path d="M32 60C32 60 54 43.4 54 27A22 22 0 1 0 10 27C10 43.4 32 60 32 60Z"/>
+    </clipPath>
+  </defs>
+
+  <path d="M32 60C32 60 54 43.4 54 27A22 22 0 1 0 10 27C10 43.4 32 60 32 60Z"
+        fill="url(#mb-pin-gradient)"/>
+
+  <g clip-path="url(#mb-pin-clip)">
+    <rect width="64" height="64" fill="url(#mb-pin-highlight)"/>
+    <rect width="64" height="64" fill="url(#mb-pin-shade)"/>
+    <path d="M-4 44C10 28 26 22 40 26C52 29.5 61 37 68 47"
+          fill="none" stroke="#FFFFFF" stroke-opacity="0.16" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-2 22C12 10 28 6 42 12C54 17 61 27 66 38"
+          fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="4" stroke-linecap="round"/>
+  </g>
+
+  <path d="M13 27H21L25 19L32 36L37 23H43M46 27H51"
+        fill="none" stroke="#FFFFFF" stroke-width="3.6"
+        stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
