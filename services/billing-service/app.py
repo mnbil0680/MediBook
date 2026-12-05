@@ -21,6 +21,10 @@ app.config.from_object(Config)
 TWO_PLACES = Decimal("0.01")
 
 
+class BillingDatabaseError(Exception):
+    pass
+
+
 def error_response(status_code, code, message):
     """Return the standard JSON error payload used across MediBook services."""
     return jsonify({"error": {"code": code, "message": message}}), status_code
@@ -88,7 +92,7 @@ def calculate_billing(patient, doctor):
             str(plan_code).strip().upper(),
         )
         if plan_error:
-            raise RuntimeError("Billing database is unavailable")
+            raise BillingDatabaseError("Billing database is unavailable")
         if plan:
             coverage_percent = money(plan["coverage_percent"])
             max_coverage = money(plan["max_coverage"])
@@ -164,7 +168,15 @@ def quote():
     if context_error:
         return context_error
 
-    return jsonify(calculate_billing(patient, doctor)), 200
+    try:
+        billing = calculate_billing(patient, doctor)
+    except BillingDatabaseError:
+        return error_response(
+            503,
+            "SERVICE_UNAVAILABLE",
+            "Billing database is unavailable",
+        )
+    return jsonify(billing), 200
 
 
 @app.post("/api/billing/invoices")
@@ -179,10 +191,7 @@ def create_invoice_endpoint():
         )
 
     appointment_id = data["appointment_id"]
-    existing, db_error = database_operation(
-        get_invoice_by_appointment,
-        appointment_id,
-    )
+    existing, db_error = database_operation(get_invoice_by_appointment, appointment_id)
     if db_error:
         return db_error
     if existing:
@@ -198,7 +207,15 @@ def create_invoice_endpoint():
     if context_error:
         return context_error
 
-    billing = calculate_billing(patient, doctor)
+    try:
+        billing = calculate_billing(patient, doctor)
+    except BillingDatabaseError:
+        return error_response(
+            503,
+            "SERVICE_UNAVAILABLE",
+            "Billing database is unavailable",
+        )
+
     invoice_data = {
         "appointment_id": appointment_id,
         "patient_id": data["patient_id"],
