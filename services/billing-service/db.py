@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 import mysql.connector
 
@@ -18,9 +18,13 @@ def get_db_connection():
 def money(value):
     if value is None:
         return Decimal("0.00")
-    if isinstance(value, Decimal):
-        return value.quantize(Decimal("0.01"))
-    return Decimal(str(value)).quantize(Decimal("0.01"))
+    try:
+        amount = value if isinstance(value, Decimal) else Decimal(str(value))
+        if not amount.is_finite():
+            return Decimal("0.00")
+        return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    except (InvalidOperation, ValueError, TypeError):
+        return Decimal("0.00")
 
 
 def serialize_insurance_plan(row):
@@ -91,6 +95,7 @@ def create_invoice(invoice):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     try:
+        cursor.execute("START TRANSACTION")
         cursor.execute(
             "INSERT INTO invoices "
             "(appointment_id, patient_id, consultation_fee, loyalty_discount, "
@@ -106,8 +111,16 @@ def create_invoice(invoice):
                 str(money(invoice["total"])),
             ),
         )
+        invoice_id = cursor.lastrowid
+        cursor.execute(
+            "SELECT invoice_id, appointment_id, patient_id, consultation_fee, "
+            "loyalty_discount, insurance_covered, booking_fee, total, status, created_at "
+            "FROM invoices WHERE invoice_id = %s",
+            (invoice_id,),
+        )
+        created = serialize_invoice(cursor.fetchone())
         conn.commit()
-        return get_invoice_by_appointment(invoice["appointment_id"])
+        return created
     except Exception:
         conn.rollback()
         raise
@@ -120,15 +133,25 @@ def cancel_invoice(appointment_id):
     conn = get_db_connection()
     cursor = conn.cursor(dictionary=True)
     try:
+        cursor.execute("START TRANSACTION")
         cursor.execute(
             "UPDATE invoices SET status = 'CANCELLED' "
             "WHERE appointment_id = %s AND status = 'ISSUED'",
             (appointment_id,),
         )
-        conn.commit()
         if cursor.rowcount == 0:
+            conn.rollback()
             return None
-        return get_invoice_by_appointment(appointment_id)
+
+        cursor.execute(
+            "SELECT invoice_id, appointment_id, patient_id, consultation_fee, "
+            "loyalty_discount, insurance_covered, booking_fee, total, status, created_at "
+            "FROM invoices WHERE appointment_id = %s",
+            (appointment_id,),
+        )
+        cancelled = serialize_invoice(cursor.fetchone())
+        conn.commit()
+        return cancelled
     except Exception:
         conn.rollback()
         raise

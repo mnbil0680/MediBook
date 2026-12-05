@@ -65,12 +65,12 @@ Implement `services/billing-service` as the billing owner on port `5003`, using 
 
 ## Phase 4: Transaction and Dependency Safety
 
-1. [ ] Use DB transactions with rollback for invoice creation and cancellation.
-2. [ ] Set three-second upstream HTTP timeouts.
-3. [ ] Map upstream 404 responses to `NOT_FOUND`.
-4. [ ] Map connection failures and non-expected upstream statuses to `SERVICE_UNAVAILABLE` or a clear upstream error.
-5. [ ] Use `Decimal` for all monetary calculations and round currency values to two decimal places.
-6. [ ] Prevent duplicate invoices with the existing unique `appointment_id` constraint and application-level handling.
+1. [x] Use DB transactions with rollback for invoice creation and cancellation.
+2. [x] Set three-second upstream HTTP timeouts.
+3. [x] Map upstream 404 responses to `NOT_FOUND`.
+4. [x] Map connection failures and non-expected upstream statuses to `SERVICE_UNAVAILABLE` or a clear upstream error.
+5. [x] Use `Decimal` for all monetary calculations and round currency values to two decimal places.
+6. [x] Prevent duplicate invoices with the existing unique `appointment_id` constraint and application-level handling.
 
 ## Phase 5: Container and Compose Integration
 

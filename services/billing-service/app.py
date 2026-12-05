@@ -46,6 +46,23 @@ def get_upstream(url, service_name):
         )
 
 
+def database_operation(operation, *args):
+    try:
+        return operation(*args), None
+    except mysql.connector.IntegrityError:
+        return None, error_response(
+            409,
+            "INVOICE_EXISTS",
+            "Invoice conflict detected",
+        )
+    except mysql.connector.Error:
+        return None, error_response(
+            503,
+            "SERVICE_UNAVAILABLE",
+            "Billing database is unavailable",
+        )
+
+
 def valid_positive_ids(payload, required_fields):
     for field in required_fields:
         value = payload.get(field)
@@ -66,7 +83,12 @@ def calculate_billing(patient, doctor):
     insurance_covered = Decimal("0.00")
     plan_code = patient.get("insurance_plan_code")
     if plan_code:
-        plan = get_insurance_plan(str(plan_code).strip().upper())
+        plan, plan_error = database_operation(
+            get_insurance_plan,
+            str(plan_code).strip().upper(),
+        )
+        if plan_error:
+            raise RuntimeError("Billing database is unavailable")
         if plan:
             coverage_percent = money(plan["coverage_percent"])
             max_coverage = money(plan["max_coverage"])
@@ -115,7 +137,12 @@ def health():
 
 @app.get("/api/billing/plans/<plan_code>")
 def get_plan(plan_code):
-    plan = get_insurance_plan(plan_code.strip().upper())
+    plan, database_error = database_operation(
+        get_insurance_plan,
+        plan_code.strip().upper(),
+    )
+    if database_error:
+        return database_error
     if not plan:
         return error_response(404, "NOT_FOUND", f"Insurance plan '{plan_code}' not found")
     return jsonify(plan), 200
@@ -152,7 +179,12 @@ def create_invoice_endpoint():
         )
 
     appointment_id = data["appointment_id"]
-    existing = get_invoice_by_appointment(appointment_id)
+    existing, db_error = database_operation(
+        get_invoice_by_appointment,
+        appointment_id,
+    )
+    if db_error:
+        return db_error
     if existing:
         return error_response(
             409,
@@ -177,27 +209,18 @@ def create_invoice_endpoint():
         "total": billing["total"],
     }
 
-    try:
-        invoice = create_invoice(invoice_data)
-    except mysql.connector.IntegrityError:
-        return error_response(
-            409,
-            "INVOICE_EXISTS",
-            f"Invoice for appointment {appointment_id} already exists",
-        )
-    except mysql.connector.Error:
-        return error_response(
-            503,
-            "SERVICE_UNAVAILABLE",
-            "Billing database is unavailable",
-        )
+    invoice, db_error = database_operation(create_invoice, invoice_data)
+    if db_error:
+        return db_error
 
     return jsonify(invoice), 201
 
 
 @app.get("/api/billing/invoices/appointment/<int:appointment_id>")
 def get_invoice(appointment_id):
-    invoice = get_invoice_by_appointment(appointment_id)
+    invoice, db_error = database_operation(get_invoice_by_appointment, appointment_id)
+    if db_error:
+        return db_error
     if not invoice:
         return error_response(
             404,
@@ -209,7 +232,12 @@ def get_invoice(appointment_id):
 
 @app.put("/api/billing/invoices/appointment/<int:appointment_id>/cancel")
 def cancel_invoice_endpoint(appointment_id):
-    existing = get_invoice_by_appointment(appointment_id)
+    existing, db_error = database_operation(
+        get_invoice_by_appointment,
+        appointment_id,
+    )
+    if db_error:
+        return db_error
     if not existing:
         return error_response(
             404,
@@ -223,14 +251,9 @@ def cancel_invoice_endpoint(appointment_id):
             f"Invoice for appointment {appointment_id} is already cancelled",
         )
 
-    try:
-        invoice = cancel_invoice(appointment_id)
-    except mysql.connector.Error:
-        return error_response(
-            503,
-            "SERVICE_UNAVAILABLE",
-            "Billing database is unavailable",
-        )
+    invoice, db_error = database_operation(cancel_invoice, appointment_id)
+    if db_error:
+        return db_error
 
     if not invoice:
         return error_response(
