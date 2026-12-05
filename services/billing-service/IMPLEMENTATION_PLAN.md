@@ -74,10 +74,10 @@ Implement `services/billing-service` as the billing owner on port `5003`, using 
 
 ## Phase 5: Container and Compose Integration
 
-1. [ ] Add the billing service to `docker-compose.yml` on port `5003`.
-2. [ ] Configure `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DOCTOR_SERVICE_URL`, and `PATIENT_SERVICE_URL`.
-3. [ ] Add a container health check for `/health`.
-4. [ ] Add dependency startup ordering for MySQL and the required services.
+1. [x] Add the billing service to `docker-compose.yml` on port `5003`.
+2. [x] Configure `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DOCTOR_SERVICE_URL`, and `PATIENT_SERVICE_URL`.
+3. [x] Add a container health check for `/health`.
+4. [x] Add dependency startup ordering for MySQL and the required services.
 
 ## Phase 6: Verification
 
