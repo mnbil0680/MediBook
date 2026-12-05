@@ -237,40 +237,20 @@
     }
 
     /* ----------------------------------------------------------------------
-       Slot selection + booking summary
+       Slot selection + preview summary (Phase 1)
        ---------------------------------------------------------------------- */
     function initSlotPicker() {
-        var options = document.querySelectorAll("[data-doctor-option]");
         var slots = document.querySelectorAll("[data-slot]");
         var summary = document.querySelector("[data-summary]");
         var empty = document.querySelector("[data-summary-empty]");
-        var submit = document.querySelector("[data-booking-submit]");
-        var form = document.querySelector("[data-booking-form]");
-        if (!options.length || !slots.length) return;
-
-        var selected = null;
+        if (!slots.length) return;
 
         var els = {
-            name: document.querySelector("[data-schedule-name]"),
-            specialty: document.querySelector("[data-schedule-specialty]"),
-            room: document.querySelector("[data-schedule-room]"),
-            avatar: document.querySelector("[data-schedule-avatar]"),
-            active: document.querySelector("[data-schedule-active]"),
-            fee: document.querySelector("[data-summary-fee]"),
-            doctor: document.querySelector("[data-summary-doctor]"),
             date: document.querySelector("[data-summary-date]"),
             time: document.querySelector("[data-summary-time]"),
-            inputSlot: document.querySelector("[data-booking-slot]"),
-            inputDoctor: document.querySelector("[data-booking-doctor]"),
             dateTabs: document.querySelectorAll("[data-date-tab]"),
             slotGroups: document.querySelectorAll("[data-slot-group]")
         };
-
-        options.forEach(function (option) {
-            option.addEventListener("click", function () {
-                selectDoctor(option);
-            });
-        });
 
         slots.forEach(function (slot) {
             slot.addEventListener("click", function () {
@@ -278,35 +258,6 @@
                 selectSlot(slot);
             });
         });
-
-        if (form) {
-            form.addEventListener("submit", function (event) {
-                if (selected) return;
-                event.preventDefault();
-                var emptyNote = form.querySelector("[data-booking-hint]");
-                if (emptyNote) emptyNote.hidden = false;
-            });
-        }
-
-        function selectDoctor(option) {
-            options.forEach(function (item) {
-                var active = item === option;
-                item.classList.toggle("is-active", active);
-                item.setAttribute("aria-pressed", String(active));
-            });
-
-            if (els.name) els.name.textContent = option.dataset.name;
-            if (els.specialty) els.specialty.textContent = option.dataset.specialty;
-            if (els.room) els.room.textContent = "Room " + option.dataset.room;
-            if (els.avatar) els.avatar.textContent = option.dataset.initials;
-            if (els.active) els.active.textContent = option.dataset.availability;
-            if (els.fee) els.fee.textContent = "EGP " + formatMoney(option.dataset.fee);
-            if (els.doctor) els.doctor.textContent = option.dataset.name;
-            if (els.inputDoctor) els.inputDoctor.value = option.dataset.doctorId;
-
-            resetSlot();
-            activateFirstDate();
-        }
 
         function selectSlot(slot) {
             slots.forEach(function (item) {
@@ -316,34 +267,23 @@
 
             slot.classList.add("is-selected");
             slot.setAttribute("aria-pressed", "true");
-            selected = slot;
 
             if (empty) empty.hidden = true;
             if (summary) summary.hidden = false;
-            if (submit) submit.disabled = false;
 
-            if (els.date) els.date.textContent = slot.dataset.dateLabel;
-            if (els.time) els.time.textContent = slot.dataset.time + " – " + slot.dataset.end;
-            if (els.inputSlot) els.inputSlot.value = slot.dataset.slotId;
+            if (els.date) els.date.textContent = slot.dataset.dateLabel || "—";
+            if (els.time) els.time.textContent = slot.dataset.time || "—";
         }
 
         function resetSlot() {
-            selected = null;
             slots.forEach(function (item) {
                 item.classList.remove("is-selected");
                 item.setAttribute("aria-pressed", "false");
             });
             if (empty) empty.hidden = false;
             if (summary) summary.hidden = true;
-            if (submit) submit.disabled = true;
             if (els.date) els.date.textContent = "—";
             if (els.time) els.time.textContent = "—";
-            if (els.inputSlot) els.inputSlot.value = "";
-        }
-
-        function activateFirstDate() {
-            if (!els.dateTabs.length) return;
-            els.dateTabs[0].click();
         }
 
         els.dateTabs.forEach(function (tab) {
@@ -360,9 +300,6 @@
                 });
             });
         });
-
-        // Initial state: first doctor, first date.
-        if (options[0]) selectDoctor(options[0]);
     }
 
     function formatMoney(value) {

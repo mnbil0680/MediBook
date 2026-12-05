@@ -2564,3 +2564,52 @@ svg[stroke="currentColor"] {
         grid-template-columns: 1fr;
     }
 }
+
+
+/* --------------------------------------------------------------------------
+   Phase 1 views: navigation user pill, specialty & date filter controls
+   -------------------------------------------------------------------------- */
+
+.nav-user {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: var(--brand-50);
+    color: var(--mb-teal-deep);
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+.specialty-filter-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+}
+
+.date-filter-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--line);
+}
+
+.date-filter-form__label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--ink-soft);
+}
+
+.date-filter-form__input {
+    min-height: 40px;
+    padding: 6px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-xs);
+    background: #FAFBFC;
+    font-size: 0.84rem;
+}
