@@ -121,7 +121,11 @@ def book_appointment():
                                 "doctor_id": doctor_id,
                             }
         response = requests.post(f"{billing_service_url}/api/billing/invoices",json=payload, timeout=3.0)
-        
+
+        if(response.status_code in (400 ,404 ,409)):
+            cancelAppointment(appointment_id=appointment_id)
+            releaseSlot(slot_id=slot_id)
+            
         if response.status_code==400:
             return error_response(400,"VALIDATION_ERROR","Missing or invalid input")
         if response.status_code==404:
@@ -149,6 +153,7 @@ def book_appointment():
         response.raise_for_status()
     except requests.exceptions.RequestException as e:
           notification_status = "FAILED"
+    invoice_data = response.json()
 
     appointment={
                   
@@ -156,7 +161,11 @@ def book_appointment():
                     "status": "CONFIRMED",
                     "doctor": doctor_data,
                     "slot": slot_data,
-                    "invoice": calcQuote(patient_id,doctor_id),
+                    "invoice":  {
+                                    "total": invoice_data["total"],
+                                    "insurance_covered": invoice_data["insurance_covered"],
+                                    "booking_fee": invoice_data["booking_fee"]
+                                },
                     "notification": notification_status
                                     }
     return jsonify(appointment),201
@@ -195,8 +204,21 @@ def getPatient(patient_id):
                      return error_response(503, "SERVICE_UNAVAILABLE","Patient Service Unavailable")
                   
 
-
-def realeseAppointment(status,appointment_id):
+def releaseSlot(slot_id):
+      try:
+              response = requests.put(f"{doctor_service_url}/api/slots/{slot_id}/release", timeout=3.0)
+                      
+              if response.status_code == 404 :
+                 return error_response(404, "NOT_FOUND", f"the slot with id: {slot_id} not found")
+              if response.status_code == 409 :
+                 return error_response(409, "SLOT_NOT_AVAILABLE", f"the slot with id: {slot_id} not found")
+              response.raise_for_status()
+              if response.status_code==200:
+                    return response.json()
+      except requests.exceptions.RequestException as e:
+                  return error_response(503, "SERVICE_UNAVAILABLE","Doctor Schedule Service Unavailable")
+                
+def cancelAppointment(status,appointment_id):
         try:
                 conn = get_db_connection()
                 cursor = conn.cursor(dictionary=True)
