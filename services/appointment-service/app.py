@@ -36,7 +36,7 @@ def book_appointment():
     reason = data.get("reason")
     doctor_data = None
     slot_data = None
-    patient_data = None
+    
     
     if any(value is None for value in [
     patient_id, doctor_id, slot_id, reason
@@ -194,17 +194,18 @@ def getPatient(patient_id):
        except requests.exceptions.RequestException as e:
                      return error_response(503, "SERVICE_UNAVAILABLE","Patient Service Unavailable")
                   
-def realeseAppointment():
+
+
+def realeseAppointment(status,appointment_id):
         try:
                 conn = get_db_connection()
                 cursor = conn.cursor(dictionary=True)
                 cursor.execute(
-                        "insert into appointments (patient_id ,doctor_id,slot_id,reason)"
-                        "values (%s,%s,%s,%s)",
-                        (patient_id,doctor_id,slot_id,reason),
+                        "update appointments set status=%s where appointment_id=%s"
+                        ,
+                        (status,appointment_id),
                     )
-                
-                appointment_id = cursor.lastrowid
+               
                 conn.commit()
                 
         finally:
