@@ -26,29 +26,29 @@ Implement `services/billing-service` as the billing owner on port `5003`, using 
 
 ## Phase 2: Shared API Behavior
 
-1. [ ] Add standard JSON error responses:
+1. [x] Add standard JSON error responses:
    - `VALIDATION_ERROR` for invalid input;
    - `NOT_FOUND` for missing IDs/plans/invoices;
    - `SLOT` conflicts are not owned by this service;
    - `SERVICE_UNAVAILABLE` for upstream dependencies;
    - `INTERNAL_ERROR` for unexpected failures.
-2. [ ] Handle 404, 405, and 500 consistently across all endpoints.
-3. [ ] Add `/health` returning `{"service":"billing","status":"UP"}`.
+2. [x] Handle 404, 405, and 500 consistently across all endpoints.
+3. [x] Add `/health` returning `{"service":"billing","status":"UP"}`.
 
 ## Phase 3: Billing Endpoints
 
-1. [ ] `GET /api/billing/plans/<plan_code>`
+1. [x] `GET /api/billing/plans/<plan_code>`
    - Normalize plan codes to uppercase.
    - Return `plan_code`, `plan_name`, `coverage_percent`, and `max_coverage`.
    - Return 404 when missing.
 
-2. [ ] `POST /api/billing/quote`
+2. [x] `POST /api/billing/quote`
    - Require positive integer `patient_id` and `doctor_id`.
    - Fetch patient and doctor data from upstream services.
    - Calculate loyalty discount, insurance coverage, booking fee, and total.
    - Do not insert or modify an invoice.
 
-3. [ ] `POST /api/billing/invoices`
+3. [x] `POST /api/billing/invoices`
    - Require positive integer `appointment_id`, `patient_id`, and `doctor_id`.
    - Verify the appointment ID is not already invoiced.
    - Fetch patient and doctor data.
@@ -56,10 +56,10 @@ Implement `services/billing-service` as the billing owner on port `5003`, using 
    - Return the invoice fields consumed by the appointment service:
      `invoice_id`, `appointment_id`, `consultation_fee`, `loyalty_discount`, `insurance_covered`, `booking_fee`, `total`, `status`.
 
-4. [ ] `GET /api/billing/invoices/appointment/<appointment_id>`
+4. [x] `GET /api/billing/invoices/appointment/<appointment_id>`
    - Return the invoice for an appointment or 404.
 
-5. [ ] `PUT /api/billing/invoices/appointment/<appointment_id>/cancel`
+5. [x] `PUT /api/billing/invoices/appointment/<appointment_id>/cancel`
    - Change `ISSUED` to `CANCELLED` atomically.
    - Return 404 for missing invoices and 409 for already-cancelled invoices.
 
