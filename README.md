@@ -79,7 +79,6 @@ The Appointment Service coordinates booking, cancellation, and completion by cal
 ```text
 MediBook/
   README.md
-  docker-compose.yml
   database/
     schema.sql
     sample_data.sql
@@ -161,42 +160,25 @@ The application only needs `SELECT`, `INSERT`, and `UPDATE`. Passwords are store
 
 ## 6. Running the project
 
-### Option A — Docker Compose (recommended)
+### Prerequisites
+
+- Python 3.10+
+- MySQL 8.0
+- Java 17+ and Maven 3.9+
+- Apache Tomcat 10.x
+- `curl` and `jq` (used by the smoke test)
+
+### 1. Load the database
 
 ```bash
-docker compose up --build -d
+mysql -u root -p < database/schema.sql
+mysql -u root -p < database/sample_data.sql
+mysql -u root -p < database/clinic_user.sql
 ```
 
-This starts MySQL, all five Flask services, and the Tomcat web app.
+### 2. Start the five Flask services
 
-Check the services:
-
-```bash
-curl http://localhost:5001/health
-curl http://localhost:5002/health
-curl http://localhost:5003/health
-curl http://localhost:5004/health
-curl http://localhost:5005/health
-```
-
-Open the web app at <http://localhost:8080/medibook/>.
-
-Stop everything:
-
-```bash
-docker compose down
-```
-
-To also delete the database volume:
-
-```bash
-docker compose down -v
-```
-
-### Option B — Run manually
-
-1. Load the database as shown in section 5.
-2. Start each Flask service in its own terminal:
+Use one terminal per service. Example for the Appointment Service:
 
 ```bash
 cd services/appointment-service
@@ -208,7 +190,11 @@ python app.py
 
 Repeat for `doctor-schedule-service`, `billing-service`, `patient-service`, and `notification-service`. Each service listens on its fixed port (`5001`–`5005`).
 
-3. Build and deploy the web app:
+The default configuration connects to `clinic_user` / `clinic_pass` on
+`localhost:3306`. To use different values, export the environment variables
+shown below before starting a service.
+
+### 3. Build and deploy the web app
 
 ```bash
 cd web-app
@@ -225,6 +211,22 @@ Or use the helper menu:
 
 Then open <http://localhost:8080/medibook/>.
 
+### 4. Verify the services
+
+```bash
+curl http://localhost:5001/health
+curl http://localhost:5002/health
+curl http://localhost:5003/health
+curl http://localhost:5004/health
+curl http://localhost:5005/health
+```
+
+Or run the full smoke test:
+
+```bash
+./scripts/smoke-test.sh
+```
+
 ### Configuration locations
 
 | What | Where |
@@ -233,7 +235,6 @@ Then open <http://localhost:8080/medibook/>.
 | Database host/user/password | each service’s `config.py` (environment variables override defaults) |
 | Service-to-service URLs | each service’s `config.py` |
 | Web app service URLs and timeout | `web-app/src/main/resources/config.properties` (`ServiceConfig.java` reads them) |
-| Docker environment values | `docker-compose.yml` |
 
 Important environment variables:
 
@@ -379,6 +380,6 @@ All services use `TEAM_NUMBER=24`; the clinic is `MediBook-24`, the booking fee 
 - [x] Confirmation that `T = 24` values are used
 - [x] Five service skeletons with `config.py`, `/health`, and standard errors
 - [x] JSP/Servlet web app skeleton on Tomcat `8080`
-- [x] Docker Compose for the full stack
+- [x] Manual run instructions for the full stack
 
 The only submission item that must be added outside the repository is the Google Classroom submission note and, if required by the instructor, screenshots of the running services.
