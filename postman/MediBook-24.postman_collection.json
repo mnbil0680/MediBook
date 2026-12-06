@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "MediBook-24 — Clinic Appointment System (Phase 1)",
-    "_postman_id": "a82a3b81-910a-4ed2-9f8a-57ea03667437",
+    "_postman_id": "2c9749fd-3f0d-473b-8ccc-d888e95a111f",
     "description": "Phase 1 collection for T = 24. Covers health for all five Flask services, doctor/slot browsing, patient registration and login, billing plans and quotes, an appointment booking smoke test, notification logging, and error responses (400, 404, 409, 503).\n\nRun the folders in order so the collection variables (patient_id, doctor_id, slot_id, appointment_id) are populated. The collection expects the sample data to be loaded and the three test patients to be creatable.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -675,7 +675,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"patient_id\": \"{{patient_id}}\",\n  \"doctor_id\": \"{{doctor_id}}\"\n}",
+              "raw": "{\n  \"patient_id\": {{patient_id}},\n  \"doctor_id\": {{doctor_id}}\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -729,7 +729,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"patient_id\": \"{{patient_id}}\",\n  \"doctor_id\": \"{{doctor_id}}\",\n  \"slot_id\": \"{{slot_id}}\",\n  \"reason\": \"Phase 1 smoke test\"\n}",
+              "raw": "{\n  \"patient_id\": {{patient_id}},\n  \"doctor_id\": {{doctor_id}},\n  \"slot_id\": {{slot_id}},\n  \"reason\": \"Phase 1 smoke test\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -813,7 +813,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"patient_id\": \"{{patient_id}}\",\n  \"doctor_id\": \"{{doctor_id}}\",\n  \"slot_id\": \"{{slot_id}}\",\n  \"reason\": \"Duplicate booking should fail\"\n}",
+              "raw": "{\n  \"patient_id\": {{patient_id}},\n  \"doctor_id\": {{doctor_id}},\n  \"slot_id\": {{slot_id}},\n  \"reason\": \"Duplicate booking should fail\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1005,7 +1005,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"appointment_id\": \"{{appointment_id}}\",\n  \"patient_id\": \"{{patient_id}}\",\n  \"type\": \"CONFIRMED\",\n  \"channel\": \"EMAIL\",\n  \"message\": \"MediBook-24 Postman smoke test notification.\"\n}",
+              "raw": "{\n  \"appointment_id\": {{appointment_id}},\n  \"patient_id\": {{patient_id}},\n  \"type\": \"CONFIRMED\",\n  \"channel\": \"EMAIL\",\n  \"message\": \"MediBook-24 Postman smoke test notification.\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1287,7 +1287,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"patient_id\": \"{{patient_id}}\",\n  \"doctor_id\": \"{{doctor_id}}\"\n}",
+              "raw": "{\n  \"patient_id\": {{patient_id}},\n  \"doctor_id\": {{doctor_id}}\n}",
               "options": {
                 "raw": {
                   "language": "json"

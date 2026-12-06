@@ -93,11 +93,10 @@ MediBook/
   postman/
     MediBook-24.postman_collection.json
   docs/
-    architecture.md
-    api-contract.md
-    PHASE1_CHECKLIST.md
+    architecture.svg
     evidence/
       health-check.log
+      503-response.log
   scripts/
     smoke-test.sh
 ```
