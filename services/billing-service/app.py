@@ -78,8 +78,12 @@ def valid_positive_ids(payload, required_fields):
 def calculate_billing(patient, doctor):
     consultation_fee = money(doctor["consultation_fee"])
 
+    threshold = max(1, int(Config.LOYALTY_VISIT_THRESHOLD))
     completed_visits = int(patient.get("completed_visits", 0) or 0)
-    loyalty_percent = min(50, (completed_visits // 5) * 10)
+    loyalty_percent = min(
+        50,
+        (completed_visits // threshold) * int(Config.LOYALTY_DISCOUNT_PERCENT),
+    )
     loyalty_discount = (
         consultation_fee * Decimal(loyalty_percent) / Decimal("100")
     ).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
@@ -101,10 +105,14 @@ def calculate_billing(patient, doctor):
                 max_coverage,
             ).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
 
-    booking_fee = Decimal("0.00")
-    total = max(
-        Decimal("0.00"),
-        consultation_fee - loyalty_discount - insurance_covered,
+    # Booking fee is fixed by the team number and is never covered by insurance.
+    booking_fee = money(Config.BOOKING_FEE)
+    total = (
+        max(
+            Decimal("0.00"),
+            consultation_fee - loyalty_discount - insurance_covered,
+        )
+        + booking_fee
     ).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
 
     return {
@@ -288,7 +296,7 @@ def handle_not_found(_error):
 
 @app.errorhandler(405)
 def handle_method_not_allowed(_error):
-    return error_response(400, "VALIDATION_ERROR", "Method not allowed")
+    return error_response(405, "METHOD_NOT_ALLOWED", "Method not allowed")
 
 
 @app.errorhandler(500)
@@ -297,4 +305,4 @@ def handle_internal_error(_error):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5003, debug=True)
+    app.run(host="0.0.0.0", port=5003, debug=Config.FLASK_DEBUG)

@@ -1,17 +1,14 @@
+import mysql.connector
 import requests
 from flask import Flask, jsonify, request
-from db import get_db_connection
-from config import Config
 
+from config import Config
+from db import get_db_connection, serialize_appointment
 
 app = Flask(__name__)
 app.config.from_object(Config)
-""" prepare the url of other services"""
-doctor_service_url = app.config["DOCTOR_SERVICE_URL"]
-billing_service_url = app.config["BILLING_SERVICE_URL"]
-notification_service_url = app.config["NOTIFICATION_SERVICE_URL"]
-patient_service_url = app.config["PATIENT_SERVICE_URL"]
 
+REQUEST_TIMEOUT = 3.0
 
 
 def error_response(status_code, code, message):
@@ -19,221 +16,434 @@ def error_response(status_code, code, message):
     return jsonify({"error": {"code": code, "message": message}}), status_code
 
 
+@app.errorhandler(mysql.connector.Error)
+def handle_database_error(_error):
+    return error_response(
+        503, "SERVICE_UNAVAILABLE", "Appointment database is unavailable"
+    )
 
-@app.route("/health", methods=["GET"])
-def health():
-    """Health check endpoint."""
-    return jsonify({"service": "appointment", "status": "UP"}), 200
 
-@app.route("/api/appointments/book",methods=["POST"])
-def book_appointment():
-    """ get the parms"""
-    appointment_id=-1
-    data = request.get_json(silent=True) or {}
-    patient_id = data.get("patient_id")
-    doctor_id = data.get("doctor_id")
-    slot_id = data.get("slot_id")
-    reason = data.get("reason")
-    doctor_data = None
-    slot_data = None
-    
-    
-    if any(value is None for value in [
-    patient_id, doctor_id, slot_id, reason
-         ]):
-        return error_response(
-        400,
-        "VALIDATION_ERROR",
-        "All fields are required"
-        )
-    if any(value <0 for value in [
-        patient_id, doctor_id, slot_id
-             ]):
-            return error_response(
-            400,
-            "VALIDATION_ERROR",
-            "All Ids must be positive"
+@app.errorhandler(404)
+def handle_not_found(_error):
+    return error_response(404, "NOT_FOUND", "Endpoint not found")
+
+
+@app.errorhandler(405)
+def handle_method_not_allowed(_error):
+    return error_response(405, "METHOD_NOT_ALLOWED", "Method not allowed")
+
+
+@app.errorhandler(500)
+def handle_internal_error(_error):
+    return error_response(500, "INTERNAL_ERROR", "An unexpected server error occurred")
+
+
+def service_request(method, url, service_name, payload=None):
+    """Call another service with the project-wide 3 second timeout."""
+    try:
+        if method.upper() == "GET":
+            response = requests.get(url, timeout=REQUEST_TIMEOUT)
+        else:
+            response = requests.request(
+                method, url, json=payload, timeout=REQUEST_TIMEOUT
             )
-    
-    """ get the doctor """
+        return response, None
+    except requests.exceptions.RequestException:
+        return None, error_response(
+            503, "SERVICE_UNAVAILABLE", f"{service_name} is unavailable"
+        )
+
+
+def fetch_patient(patient_id):
+    response, error = service_request(
+        "GET",
+        f"{app.config['PATIENT_SERVICE_URL']}/api/patients/{patient_id}",
+        "Patient Service",
+    )
+    if error:
+        return None, error
+    if response.status_code == 404:
+        return None, error_response(
+            404, "NOT_FOUND", f"Patient {patient_id} not found"
+        )
+    if response.status_code != 200:
+        return None, error_response(
+            503, "SERVICE_UNAVAILABLE", "Patient Service returned an unexpected error"
+        )
+    return response.json(), None
+
+
+def fetch_doctor(doctor_id):
+    response, error = service_request(
+        "GET",
+        f"{app.config['DOCTOR_SERVICE_URL']}/api/doctors/{doctor_id}",
+        "Doctor Schedule Service",
+    )
+    if error:
+        return None, error
+    if response.status_code == 404:
+        return None, error_response(404, "NOT_FOUND", f"Doctor {doctor_id} not found")
+    if response.status_code != 200:
+        return None, error_response(
+            503,
+            "SERVICE_UNAVAILABLE",
+            "Doctor Schedule Service returned an unexpected error",
+        )
+    return response.json(), None
+
+
+def fetch_slot(slot_id):
+    response, error = service_request(
+        "GET",
+        f"{app.config['DOCTOR_SERVICE_URL']}/api/slots/{slot_id}",
+        "Doctor Schedule Service",
+    )
+    if error:
+        return None, error
+    if response.status_code == 404:
+        return None, error_response(404, "NOT_FOUND", f"Slot {slot_id} not found")
+    if response.status_code != 200:
+        return None, error_response(
+            503,
+            "SERVICE_UNAVAILABLE",
+            "Doctor Schedule Service returned an unexpected error",
+        )
+    return response.json(), None
+
+
+def reserve_slot(slot_id):
+    response, error = service_request(
+        "PUT",
+        f"{app.config['DOCTOR_SERVICE_URL']}/api/slots/{slot_id}/reserve",
+        "Doctor Schedule Service",
+    )
+    if error:
+        return None, error
+    if response.status_code == 404:
+        return None, error_response(404, "NOT_FOUND", f"Slot {slot_id} not found")
+    if response.status_code == 409:
+        return None, error_response(
+            409, "SLOT_NOT_AVAILABLE", f"Slot {slot_id} is already booked"
+        )
+    if response.status_code != 200:
+        return None, error_response(
+            503,
+            "SERVICE_UNAVAILABLE",
+            "Doctor Schedule Service returned an unexpected error",
+        )
+    return response.json(), None
+
+
+def release_slot(slot_id):
+    """Best-effort compensation: release a slot after a failed booking."""
     try:
-        response = requests.get(f"{doctor_service_url}/api/doctors/{doctor_id}", timeout=3.0)
-            
-        if response.status_code == 404:
-            return  error_response(404, "NOT_FOUND", f"the doctor with id: {doctor_id} not found")
-        response.raise_for_status()
-        doctor_data = response.json()
-    except requests.exceptions.RequestException as e:
-           return error_response(503,"SERVICE_UNAVAILABLE","Doctor Schedule Service Unavailable")
-       
-    """ get the slot """
+        requests.put(
+            f"{app.config['DOCTOR_SERVICE_URL']}/api/slots/{slot_id}/release",
+            timeout=REQUEST_TIMEOUT,
+        )
+    except requests.exceptions.RequestException:
+        pass
+
+
+def create_invoice(appointment_id, patient_id, doctor_id):
+    response, error = service_request(
+        "POST",
+        f"{app.config['BILLING_SERVICE_URL']}/api/billing/invoices",
+        "Billing Service",
+        {
+            "appointment_id": appointment_id,
+            "patient_id": patient_id,
+            "doctor_id": doctor_id,
+        },
+    )
+    if error:
+        return None, error
+    if response.status_code == 201:
+        return response.json(), None
+    if response.status_code == 400:
+        return None, error_response(
+            400, "VALIDATION_ERROR", "Billing rejected the invoice request"
+        )
+    if response.status_code == 404:
+        return None, error_response(
+            404, "NOT_FOUND", "Billing could not find the patient or doctor"
+        )
+    if response.status_code == 409:
+        return None, error_response(
+            409, "INVOICE_EXISTS", f"Invoice for appointment {appointment_id} already exists"
+        )
+    return None, error_response(
+        503, "SERVICE_UNAVAILABLE", "Billing Service returned an unexpected error"
+    )
+
+
+def send_notification(appointment_id, patient_id, notification_type, message):
+    """Notifications are non-critical: a failure must not undo a booking."""
     try:
-        response = requests.get(f"{doctor_service_url}/api/slots/{slot_id}", timeout=3.0)
-            
-        if response.status_code == 404:
-            return  error_response(404, "NOT_FOUND", f"the slot with id: {slot_id} not found")
-        response.raise_for_status()
-        slot_data = response.json()
-        if slot_data["doctor_id"] != doctor_id:
-            return error_response(
-            400,
-            "INVALID_SLOT",
-            "The selected slot does not belong to this doctor"
-                                )
-    except requests.exceptions.RequestException as e:
-            return error_response(503,"SERVICE_UNAVAILABLE","Doctor Schedule Service Unavailable")
-        
-    """booking"""
-    """book slot"""
-    try:
-        response = requests.put(f"{doctor_service_url}/api/slots/{slot_id}/reserve", timeout=3.0)
-                
-        if response.status_code == 404 :
-           return error_response(404, "NOT_FOUND", f"the slot with id: {slot_id} not found")
-        if response.status_code == 409 :
-           return error_response(409, "SLOT_NOT_AVAILABLE", f"the slot with id: {slot_id} not found")
-        response.raise_for_status()
-    except requests.exceptions.RequestException as e:
-            return error_response(503, "SERVICE_UNAVAILABLE","Doctor Schedule Service Unavailable")
-          
-    """store appointment"""
-    
+        response = requests.post(
+            f"{app.config['NOTIFICATION_SERVICE_URL']}/api/notifications/send",
+            json={
+                "appointment_id": appointment_id,
+                "patient_id": patient_id,
+                "type": notification_type,
+                "channel": "EMAIL",
+                "message": message,
+            },
+            timeout=REQUEST_TIMEOUT,
+        )
+        return "SENT" if response.status_code == 201 else "FAILED"
+    except requests.exceptions.RequestException:
+        return "FAILED"
+
+
+def mark_appointment_cancelled(appointment_id):
+    conn = None
+    cursor = None
     try:
         conn = get_db_connection()
         cursor = conn.cursor(dictionary=True)
         cursor.execute(
-                "insert into appointments (patient_id ,doctor_id,slot_id,reason)"
-                "values (%s,%s,%s,%s)",
-                (patient_id,doctor_id,slot_id,reason),
-            )
-        
+            "UPDATE appointments SET status = 'CANCELLED' "
+            "WHERE appointment_id = %s AND status = 'CONFIRMED'",
+            (appointment_id,),
+        )
+        if cursor.rowcount == 0:
+            conn.rollback()
+            return False
+        conn.commit()
+        return True
+    except mysql.connector.Error:
+        if conn:
+            conn.rollback()
+        raise
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+
+def cancel_invoice(appointment_id):
+    try:
+        requests.put(
+            f"{app.config['BILLING_SERVICE_URL']}"
+            f"/api/billing/invoices/appointment/{appointment_id}/cancel",
+            timeout=REQUEST_TIMEOUT,
+        )
+    except requests.exceptions.RequestException:
+        pass
+
+
+def valid_positive_ids(payload, fields):
+    for field in fields:
+        value = payload.get(field)
+        if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+            return False
+    return True
+
+
+@app.get("/health")
+def health():
+    return jsonify({"service": "appointment", "status": "UP"}), 200
+
+
+@app.post("/api/appointments/book")
+def book_appointment():
+    data = request.get_json(silent=True) or {}
+    if not valid_positive_ids(data, ("patient_id", "doctor_id", "slot_id")):
+        return error_response(
+            400,
+            "VALIDATION_ERROR",
+            "patient_id, doctor_id, and slot_id must be positive integers",
+        )
+
+    patient_id = data["patient_id"]
+    doctor_id = data["doctor_id"]
+    slot_id = data["slot_id"]
+    reason = data.get("reason")
+    if reason is None or not str(reason).strip():
+        reason = "General consultation"
+    reason = str(reason).strip()[:255]
+
+    patient, error = fetch_patient(patient_id)
+    if error:
+        return error
+
+    doctor, error = fetch_doctor(doctor_id)
+    if error:
+        return error
+
+    slot, error = fetch_slot(slot_id)
+    if error:
+        return error
+    if slot["doctor_id"] != doctor_id:
+        return error_response(
+            400, "INVALID_SLOT", "The selected slot does not belong to this doctor"
+        )
+    if slot["status"] != "AVAILABLE":
+        return error_response(
+            409, "SLOT_NOT_AVAILABLE", f"Slot {slot_id} is already booked"
+        )
+
+    reserved_slot, error = reserve_slot(slot_id)
+    if error:
+        return error
+
+    appointment_id = None
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "INSERT INTO appointments (patient_id, doctor_id, slot_id, reason) "
+            "VALUES (%s, %s, %s, %s)",
+            (patient_id, doctor_id, slot_id, reason),
+        )
         appointment_id = cursor.lastrowid
         conn.commit()
-        
+    except mysql.connector.Error:
+        if conn:
+            conn.rollback()
+        release_slot(slot_id)
+        return error_response(
+            503, "SERVICE_UNAVAILABLE", "Appointment database is unavailable"
+        )
     finally:
-        cursor.close()
-        conn.close()
-    """calculate the invoice"""
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+    invoice, error = create_invoice(appointment_id, patient_id, doctor_id)
+    if error:
+        mark_appointment_cancelled(appointment_id)
+        release_slot(slot_id)
+        return error
+
+    message = (
+        f"Hello {patient['name']}, appointment {appointment_id} with "
+        f"{doctor['name']} on {reserved_slot['slot_date']} at "
+        f"{reserved_slot['start_time']} is CONFIRMED."
+    )
+    notification_status = send_notification(
+        appointment_id, patient_id, "CONFIRMED", message
+    )
+
+    return jsonify(
+        {
+            "appointment_id": appointment_id,
+            "patient_id": patient_id,
+            "doctor_id": doctor_id,
+            "slot_id": slot_id,
+            "reason": reason,
+            "status": "CONFIRMED",
+            "doctor": doctor,
+            "slot": reserved_slot,
+            "invoice": invoice,
+            "notification": notification_status,
+        }
+    ), 201
+
+
+@app.get("/api/appointments/<int:appointment_id>")
+def get_appointment(appointment_id):
+    conn = None
+    cursor = None
     try:
-        payload =  {
-                            "appointment_id": appointment_id,
-                                "patient_id": patient_id,
-                                "doctor_id": doctor_id,
-                            }
-        response = requests.post(f"{billing_service_url}/api/billing/invoices",json=payload, timeout=3.0)
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT appointment_id, patient_id, doctor_id, slot_id, reason, status, "
+            "created_at, updated_at FROM appointments WHERE appointment_id = %s",
+            (appointment_id,),
+        )
+        appointment = serialize_appointment(cursor.fetchone())
+        if appointment is None:
+            return error_response(
+                404, "NOT_FOUND", f"Appointment {appointment_id} not found"
+            )
+        return jsonify(appointment), 200
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
-        if(response.status_code in (400 ,404 ,409)):
-            cancelAppointment(appointment_id=appointment_id)
-            releaseSlot(slot_id=slot_id)
-            
-        if response.status_code==400:
-            return error_response(400,"VALIDATION_ERROR","Missing or invalid input")
-        if response.status_code==404:
-                    return error_response(404,"NOT_FOUND","ID not found ")
-        if response.status_code==409:
-                    return error_response(409,"VALIDATION_ERROR","Conflict with current state")
-        response.raise_for_status()    
-    except requests.exceptions.RequestException as e:
-            return error_response(503, "SERVICE_UNAVAILABLE","Billing Service Unavailable")
-    """send notification"""
-    notification_status = "SENT"
+
+@app.get("/api/patients/<int:patient_id>/appointments")
+def list_patient_appointments(patient_id):
+    conn = None
+    cursor = None
     try:
-        payload =  {
-                                    "appointment_id": appointment_id,
-                                        "type": "CONFIRMED"
-                                    }
-        response = requests.post(f"{notification_service_url}/api/notifications/send",json= payload, timeout=3.0)
-        
-        if response.status_code==400:
-                    return error_response(400,"VALIDATION_ERROR","Missing or invalid input")
-        if response.status_code==404:
-                    return error_response(404,"NOT_FOUND","appointment_id not found ")
-        if response.status_code!=201:
-                    notification_status="FAILED"
-        response.raise_for_status()
-    except requests.exceptions.RequestException as e:
-          notification_status = "FAILED"
-    invoice_data = response.json()
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT appointment_id, patient_id, doctor_id, slot_id, reason, status, "
+            "created_at, updated_at FROM appointments WHERE patient_id = %s "
+            "ORDER BY created_at DESC",
+            (patient_id,),
+        )
+        rows = cursor.fetchall()
+        return jsonify([serialize_appointment(row) for row in rows]), 200
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
-    appointment={
-                  
-                    "appointment_id": appointment_id,
-                    "status": "CONFIRMED",
-                    "doctor": doctor_data,
-                    "slot": slot_data,
-                    "invoice":  {
-                                    "total": invoice_data["total"],
-                                    "insurance_covered": invoice_data["insurance_covered"],
-                                    "booking_fee": invoice_data["booking_fee"]
-                                },
-                    "notification": notification_status
-                                    }
-    return jsonify(appointment),201
-        
-            
-            
-    
 
-def calcQuote(patient_id ,doctor_id):
+@app.put("/api/appointments/<int:appointment_id>/cancel")
+def cancel_appointment(appointment_id):
+    conn = None
+    cursor = None
     try:
-            payload =  {
-                            "patient_id": patient_id,
-                            "doctor_id": doctor_id
-                        }
-            response = requests.post(f"{billing_service_url}/api/billing/quote",json= payload, timeout=3.0)
-                    
-            if response.status_code == 404 :
-               return error_response(404, "NOT_FOUND", f"Id Not Found")
-            if response.status_code == 400 :
-              return error_response(400,"VALIDATION_ERROR","Missing or invalid input")
-            response.raise_for_status()
-            return response.json()
-    except requests.exceptions.RequestException as e:
-                return error_response(503, "SERVICE_UNAVAILABLE","Doctor Schedule Service Unavailable")
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT appointment_id, patient_id, doctor_id, slot_id, reason, status, "
+            "created_at, updated_at FROM appointments WHERE appointment_id = %s",
+            (appointment_id,),
+        )
+        appointment = cursor.fetchone()
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
 
-def getPatient(patient_id):
-       """ get the patient """
-       try:
-             response = requests.get(f"{patient_service_url}/api/patients/{patient_id}", timeout=3.0)
-                  
-             if response.status_code == 404:
-                  return  error_response(404, "NOT_FOUND", f"the patient with id: {patient_id} not found")
-             response.raise_for_status()
-             return response.json()
-       except requests.exceptions.RequestException as e:
-                     return error_response(503, "SERVICE_UNAVAILABLE","Patient Service Unavailable")
-                  
+    if appointment is None:
+        return error_response(
+            404, "NOT_FOUND", f"Appointment {appointment_id} not found"
+        )
+    if appointment["status"] != "CONFIRMED":
+        return error_response(
+            409,
+            "INVALID_STATUS",
+            f"Appointment {appointment_id} cannot be cancelled from status "
+            f"{appointment['status']}",
+        )
 
-def releaseSlot(slot_id):
-      try:
-              response = requests.put(f"{doctor_service_url}/api/slots/{slot_id}/release", timeout=3.0)
-                      
-              if response.status_code == 404 :
-                 return error_response(404, "NOT_FOUND", f"the slot with id: {slot_id} not found")
-              if response.status_code == 409 :
-                 return error_response(409, "SLOT_NOT_AVAILABLE", f"the slot with id: {slot_id} not found")
-              response.raise_for_status()
-              if response.status_code==200:
-                    return response.json()
-      except requests.exceptions.RequestException as e:
-                  return error_response(503, "SERVICE_UNAVAILABLE","Doctor Schedule Service Unavailable")
-                
-def cancelAppointment(status,appointment_id):
-        try:
-                conn = get_db_connection()
-                cursor = conn.cursor(dictionary=True)
-                cursor.execute(
-                        "update appointments set status=%s where appointment_id=%s"
-                        ,
-                        (status,appointment_id),
-                    )
-               
-                conn.commit()
-                
-        finally:
-                cursor.close()
-                conn.close()
-            
+    if not mark_appointment_cancelled(appointment_id):
+        return error_response(
+            409, "INVALID_STATUS", f"Appointment {appointment_id} is no longer confirmed"
+        )
+
+    release_slot(appointment["slot_id"])
+    cancel_invoice(appointment_id)
+
+    message = (
+        f"Appointment {appointment_id} for {appointment['reason']} has been CANCELLED."
+    )
+    notification_status = send_notification(
+        appointment_id, appointment["patient_id"], "CANCELLED", message
+    )
+
+    cancelled = serialize_appointment(appointment)
+    cancelled["status"] = "CANCELLED"
+    cancelled["notification"] = notification_status
+    return jsonify(cancelled), 200
+
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5001, debug=True)
+    app.run(host="0.0.0.0", port=5001, debug=Config.FLASK_DEBUG)
