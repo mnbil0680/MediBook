@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" role="img" aria-labelledby="title desc">
+  <title id="title">MediBook-24 architecture</title>
+  <desc id="desc">Browser to Tomcat web app, then five Flask services, and a MySQL database with one schema per service.</desc>
+  <defs>
+    <style>
+      .bg { fill: #f7f9fc; }
+      .title { font: 700 28px 'Segoe UI', Arial, sans-serif; fill: #0e1a5c; }
+      .subtitle { font: 400 15px 'Segoe UI', Arial, sans-serif; fill: #5b6478; }
+      .box { rx: 14; ry: 14; stroke-width: 2; }
+      .box-title { font: 700 17px 'Segoe UI', Arial, sans-serif; fill: #0e1a5c; }
+      .box-text { font: 400 13px 'Segoe UI', Arial, sans-serif; fill: #38415a; }
+      .port { font: 700 12px 'Segoe UI', Arial, sans-serif; fill: #ffffff; }
+      .arrow { stroke: #6b7a99; stroke-width: 2.2; fill: none; marker-end: url(#arrowhead); }
+      .arrow-label { font: 400 11px 'Segoe UI', Arial, sans-serif; fill: #5b6478; }
+      .lane { font: 700 12px 'Segoe UI', Arial, sans-serif; fill: #8a93a8; letter-spacing: 1.2px; }
+      .tomcat { fill: #e8f0ff; stroke: #3d6bd6; }
+      .flask { fill: #eaf8f1; stroke: #1e9e6a; }
+      .db { fill: #fff3dc; stroke: #d99a1e; }
+      .client { fill: #f0ecff; stroke: #6b4fd8; }
+    </style>
+    <marker id="arrowhead" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto">
+      <path d="M0,0 L10,4 L0,8 z" fill="#6b7a99"/>
+    </marker>
+  </defs>
+
+  <rect class="bg" x="0" y="0" width="1200" height="720"/>
+  <text class="title" x="40" y="52">MediBook-24 — Clinic Appointment System</text>
+  <text class="subtitle" x="40" y="78">IS434 Service-Oriented Architecture · Team T = 24 · One database, five services, one web app</text>
+
+  <!-- Browser -->
+  <rect class="box client" x="40" y="120" width="220" height="90"/>
+  <text class="box-title" x="62" y="152">Patient browser</text>
+  <text class="box-text" x="62" y="176">HTML + CSS + JS</text>
+  <text class="box-text" x="62" y="196">Calls Tomcat only</text>
+
+  <!-- Tomcat -->
+  <rect class="box tomcat" x="360" y="105" width="250" height="120"/>
+  <rect class="box tomcat" x="360" y="105" width="250" height="26" fill="#3d6bd6" stroke="#3d6bd6"/>
+  <text class="port" x="374" y="123">TOMCAT 10.5 · :8080</text>
+  <text class="box-title" x="374" y="158">JSP + Jakarta Servlets</text>
+  <text class="box-text" x="374" y="181">login · register · doctors · slots</text>
+  <text class="box-text" x="374" y="201">Session guard + REST clients (3s)</text>
+
+  <!-- MySQL -->
+  <rect class="box db" x="760" y="470" width="380" height="190"/>
+  <text class="box-title" x="784" y="504">MySQL 8.0 — clinic_system</text>
+  <text class="box-text" x="784" y="532">doctors, slots — Doctor Service</text>
+  <text class="box-text" x="784" y="554">patients — Patient Service</text>
+  <text class="box-text" x="784" y="576">appointments — Appointment Service</text>
+  <text class="box-text" x="784" y="598">insurance_plans, invoices — Billing Service</text>
+  <text class="box-text" x="784" y="620">notification_log — Notification Service</text>
+  <text class="box-text" x="784" y="646">Only same-service foreign keys</text>
+
+  <!-- Services -->
+  <rect class="box flask" x="40" y="290" width="205" height="105"/>
+  <rect class="box flask" x="40" y="290" width="205" height="24" fill="#1e9e6a" stroke="#1e9e6a"/>
+  <text class="port" x="54" y="307">APPOINTMENT · :5001</text>
+  <text class="box-title" x="54" y="338">Appointment Service</text>
+  <text class="box-text" x="54" y="360">Booking orchestration</text>
+  <text class="box-text" x="54" y="379">Cancel + compensate</text>
+
+  <rect class="box flask" x="275" y="290" width="205" height="105"/>
+  <rect class="box flask" x="275" y="290" width="205" height="24" fill="#1e9e6a" stroke="#1e9e6a"/>
+  <text class="port" x="289" y="307">DOCTOR · :5002</text>
+  <text class="box-title" x="289" y="338">Doctor &amp; Schedule</text>
+  <text class="box-text" x="289" y="360">Doctors + slots</text>
+  <text class="box-text" x="289" y="379">Atomic reserve/release</text>
+
+  <rect class="box flask" x="510" y="290" width="205" height="105"/>
+  <rect class="box flask" x="510" y="290" width="205" height="24" fill="#1e9e6a" stroke="#1e9e6a"/>
+  <text class="port" x="524" y="307">BILLING · :5003</text>
+  <text class="box-title" x="524" y="338">Billing Service</text>
+  <text class="box-text" x="524" y="360">Plans + invoices</text>
+  <text class="box-text" x="524" y="379">Loyalty + insurance</text>
+
+  <rect class="box flask" x="745" y="290" width="205" height="105"/>
+  <rect class="box flask" x="745" y="290" width="205" height="24" fill="#1e9e6a" stroke="#1e9e6a"/>
+  <text class="port" x="759" y="307">PATIENT · :5004</text>
+  <text class="box-title" x="759" y="338">Patient Service</text>
+  <text class="box-text" x="759" y="360">Register / login</text>
+  <text class="box-text" x="759" y="379">Hashed passwords</text>
+
+  <rect class="box flask" x="980" y="290" width="180" height="105"/>
+  <rect class="box flask" x="980" y="290" width="180" height="24" fill="#1e9e6a" stroke="#1e9e6a"/>
+  <text class="port" x="994" y="307">NOTIFY · :5005</text>
+  <text class="box-title" x="994" y="338">Notification</text>
+  <text class="box-text" x="994" y="360">Message log</text>
+  <text class="box-text" x="994" y="379">Email/SMS stub</text>
+
+  <!-- Arrows -->
+  <path class="arrow" d="M260 165 L352 165"/>
+  <text class="arrow-label" x="264" y="157">HTTP</text>
+
+  <!-- Tomcat to services -->
+  <path class="arrow" d="M420 225 L160 282"/>
+  <path class="arrow" d="M470 225 L390 282"/>
+  <path class="arrow" d="M510 225 L610 282"/>
+  <path class="arrow" d="M560 225 L840 282"/>
+  <text class="arrow-label" x="472" y="252">REST / JSON · timeout 3s</text>
+
+  <!-- Service coordination -->
+  <path class="arrow" d="M245 342 L267 342"/>
+  <path class="arrow" d="M480 325 L502 325"/>
+  <path class="arrow" d="M715 325 L737 325"/>
+  <path class="arrow" d="M950 325 L972 325"/>
+
+  <!-- Services to MySQL -->
+  <path class="arrow" d="M142 395 C 142 455, 760 500, 768 540"/>
+  <path class="arrow" d="M377 395 C 377 470, 760 520, 768 560"/>
+  <path class="arrow" d="M612 395 C 612 465, 760 545, 768 580"/>
+  <path class="arrow" d="M847 395 L847 460"/>
+  <path class="arrow" d="M1070 395 C 1070 470, 1140 520, 1140 560"/>
+
+  <text class="lane" x="40" y="268">FLASK MICROSERVICES — one owner per table</text>
+  <text class="lane" x="40" y="690">Each service owns its tables; cross-service reads happen only over REST.</text>
+</svg>
