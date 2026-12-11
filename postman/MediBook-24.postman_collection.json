@@ -1005,7 +1005,7 @@
             },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"appointment_id\": {{appointment_id}},\n  \"patient_id\": {{patient_id}},\n  \"type\": \"CONFIRMED\",\n  \"channel\": \"EMAIL\",\n  \"message\": \"MediBook-24 Postman smoke test notification.\"\n}",
+              "raw": "{\n  \"appointment_id\": {{appointment_id}},\n  \"type\": \"CONFIRMED\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1019,10 +1019,9 @@
               "script": {
                 "exec": [
                   "pm.test('Status is 201', () => pm.response.to.have.status(201));",
-                  "pm.test('Notification stored', () => {",
+                  "pm.test('Both notification channels logged', () => {",
                   "    const j = pm.response.json();",
-                  "    pm.expect(j.notification_id).to.be.a('number');",
-                  "    pm.collectionVariables.set('notification_id', j.notification_id);",
+                  "    pm.expect(j.logged).to.eql(2);",
                   "});"
                 ],
                 "type": "text/javascript"
@@ -1031,19 +1030,24 @@
           ]
         },
         {
-          "name": "Get notification by ID",
+          "name": "List notifications for patient",
           "request": {
             "method": "GET",
             "header": [],
             "url": {
-              "raw": "{{notification_url}}/api/notifications/{{notification_id}}",
+              "raw": "{{notification_url}}/api/notifications?patient_id={{patient_id}}",
               "host": [
                 "{{notification_url}}"
               ],
               "path": [
                 "api",
-                "notifications",
-                "{{notification_id}}"
+                "notifications"
+              ],
+              "query": [
+                {
+                  "key": "patient_id",
+                  "value": "{{patient_id}}"
+                }
               ]
             }
           },
@@ -1053,9 +1057,10 @@
               "script": {
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));",
-                  "pm.test('Message matches', () => {",
+                  "pm.test('Both notification channels are listed', () => {",
                   "    const j = pm.response.json();",
-                  "    pm.expect(j.message).to.include('MediBook-24');",
+                  "    pm.expect(j.length).to.be.at.least(2);",
+                  "    pm.expect(j.map(n => n.channel)).to.include.members(['EMAIL', 'SMS']);",
                   "});"
                 ],
                 "type": "text/javascript"

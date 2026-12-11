@@ -289,8 +289,14 @@ Every error uses the same envelope:
 | GET | `/api/appointments/{id}` | Appointment 5001 | Get appointment |
 | GET | `/api/patients/{id}/appointments` | Appointment 5001 | List a patient’s appointments |
 | PUT | `/api/appointments/{id}/cancel` | Appointment 5001 | Cancel appointment |
-| POST | `/api/notifications/send` | Notification 5005 | Record and send a notification |
+| POST | `/api/notifications/send` | Notification 5005 | Log EMAIL and SMS notifications for an appointment |
+| GET | `/api/notifications?patient_id={id}` | Notification 5005 | List a patient’s notifications, newest first |
+| GET | `/api/notifications/{id}` | Notification 5005 | Get one notification |
 | GET | `/api/notifications/appointment/{id}` | Notification 5005 | Notifications for an appointment |
+
+Notification sends require `appointment_id` and `type` (`CONFIRMED`, `CANCELLED`,
+`COMPLETED`, or `RESCHEDULED`) and return `{"logged": 2}` after recording one row
+for each channel. `patient_id` is required when listing notifications.
 
 ### Booking price formula
 

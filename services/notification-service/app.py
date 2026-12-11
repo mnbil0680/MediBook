@@ -5,14 +5,21 @@ from flask import Flask, jsonify, request
 from config import Config
 from db import (
     get_notification,
-    insert_notification,
+    insert_notifications,
     list_notifications_for_appointment,
+    list_notifications_for_patient,
 )
 
 app = Flask(__name__)
 app.config.from_object(Config)
 
 REQUEST_TIMEOUT = 3.0
+ALLOWED_NOTIFICATION_TYPES = {
+    "CONFIRMED",
+    "CANCELLED",
+    "COMPLETED",
+    "RESCHEDULED",
+}
 
 
 def error_response(status_code, code, message):
@@ -87,49 +94,43 @@ def send_notification():
             400, "VALIDATION_ERROR", "appointment_id must be a positive integer"
         )
 
-    notification_type = str(data.get("type", "CONFIRMED")).strip().upper() or "CONFIRMED"
-    channel = str(data.get("channel", "EMAIL")).strip().upper() or "EMAIL"
-    if channel not in ("EMAIL", "SMS"):
+    notification_type = data.get("type")
+    if not isinstance(notification_type, str):
         return error_response(
-            400, "VALIDATION_ERROR", "channel must be EMAIL or SMS"
+            400, "VALIDATION_ERROR", "type must be a supported notification type"
+        )
+    notification_type = notification_type.strip().upper()
+    if notification_type not in ALLOWED_NOTIFICATION_TYPES:
+        return error_response(
+            400,
+            "VALIDATION_ERROR",
+            "type must be CONFIRMED, CANCELLED, COMPLETED, or RESCHEDULED",
         )
 
-    patient_id = data.get("patient_id")
-    if patient_id is not None and (
+    appointment, error = lookup_appointment(appointment_id)
+    if error:
+        return error
+    patient_id = appointment.get("patient_id")
+    if (
         isinstance(patient_id, bool)
         or not isinstance(patient_id, int)
         or patient_id <= 0
     ):
         return error_response(
-            400, "VALIDATION_ERROR", "patient_id must be a positive integer"
+            404, "NOT_FOUND", f"Appointment {appointment_id} has no valid patient"
         )
 
-    if patient_id is None:
-        appointment, error = lookup_appointment(appointment_id)
-        if error:
-            return error
-        patient_id = appointment.get("patient_id")
-        if not patient_id:
-            return error_response(
-                404, "NOT_FOUND", f"Appointment {appointment_id} has no patient"
-            )
-
-    message = data.get("message")
-    if message is None or not str(message).strip():
-        message = (
-            f"{Config.CLINIC_NAME}: appointment {appointment_id} "
-            f"is {notification_type.lower()}."
-        )
-    message = str(message).strip()[:2000]
-
-    notification = insert_notification(
+    message = (
+        f"{Config.CLINIC_NAME}: appointment {appointment_id} "
+        f"is {notification_type.lower()}."
+    )
+    insert_notifications(
         appointment_id,
         patient_id,
-        channel,
         notification_type,
-        message,
+        {"EMAIL": message, "SMS": message},
     )
-    return jsonify(notification), 201
+    return jsonify({"logged": 2}), 201
 
 
 @app.get("/api/notifications/<int:notification_id>")
@@ -145,6 +146,17 @@ def read_notification(notification_id):
 @app.get("/api/notifications/appointment/<int:appointment_id>")
 def read_notifications_for_appointment(appointment_id):
     notifications = list_notifications_for_appointment(appointment_id)
+    return jsonify(notifications), 200
+
+
+@app.get("/api/notifications")
+def read_notifications_for_patient():
+    patient_id = request.args.get("patient_id", "")
+    if not patient_id.isdecimal() or int(patient_id) <= 0:
+        return error_response(
+            400, "VALIDATION_ERROR", "patient_id must be a positive integer"
+        )
+    notifications = list_notifications_for_patient(int(patient_id))
     return jsonify(notifications), 200
 
 
