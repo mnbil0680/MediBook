@@ -203,8 +203,11 @@ def get_patient(patient_id):
         return None, error_response(503, "SERVICE_UNAVAILABLE", "Patient Service Unavailable")
 
 
-@app.route("/api/appointments/<int:patient_id>", methods=["GET"])
-def get_patient_appointments(patient_id):
+@app.route("/api/appointments", methods=["GET"])
+def get_patient_appointments():
+    patient_id = request.args.get("patient_id", type=int)
+    if not patient_id:
+        return error_response(400, "VALIDATION_ERROR", "patient_id query parameter is required")
     patient, err = get_patient(patient_id)
     if err:
         return err
