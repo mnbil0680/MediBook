@@ -70,7 +70,7 @@ Services communicate only through **REST APIs with JSON**. No service reads anot
 | Billing (5003) | `insurance_plans`, `invoices` |
 | Notification (5005) | `notification_log` |
 
-The Appointment Service coordinates booking, cancellation, and completion by calling the other services.
+The Appointment Service coordinates booking, cancellation, completion, and rescheduling by calling the other services. Notification fans out to Appointment, Patient, Doctor & Schedule (twice, for the doctor and the slot), and Billing (for CONFIRMED messages only) before printing the simulated EMAIL and SMS.
 
 ---
 
@@ -245,10 +245,10 @@ Important environment variables:
 | `DB_USER` | `clinic_user` | Flask services |
 | `DB_PASSWORD` | `clinic_pass` | Flask services |
 | `DB_NAME` | `clinic_system` | Flask services |
-| `APPOINTMENT_SERVICE_URL` | `http://localhost:5001` | web app, notification |
-| `DOCTOR_SERVICE_URL` | `http://localhost:5002` | appointment, billing, web app |
-| `BILLING_SERVICE_URL` | `http://localhost:5003` | appointment, patient |
-| `PATIENT_SERVICE_URL` | `http://localhost:5004` | appointment, billing, web app |
+| `APPOINTMENT_SERVICE_URL` | `http://localhost:5001` | web app, notification, patient |
+| `DOCTOR_SERVICE_URL` | `http://localhost:5002` | appointment, billing, notification, web app |
+| `BILLING_SERVICE_URL` | `http://localhost:5003` | appointment, patient, notification |
+| `PATIENT_SERVICE_URL` | `http://localhost:5004` | appointment, billing, notification, web app |
 | `NOTIFICATION_SERVICE_URL` | `http://localhost:5005` | appointment |
 
 ---
@@ -280,15 +280,22 @@ Every error uses the same envelope:
 | POST | `/api/patients/login` | Patient 5004 | Login patient |
 | GET | `/api/patients/{id}` | Patient 5004 | Patient profile (never the password) |
 | PUT | `/api/patients/{id}/visits` | Patient 5004 | Increment completed visits |
+| GET | `/api/patients/{id}/appointments` | Patient 5004 | List a patient’s appointments (proxied from Appointment 5001) |
 | GET | `/api/billing/plans/{code}` | Billing 5003 | Insurance plan lookup |
 | POST | `/api/billing/quote` | Billing 5003 | Price quote |
 | POST | `/api/billing/invoices` | Billing 5003 | Create invoice |
-| GET | `/api/billing/invoices/appointment/{id}` | Billing 5003 | Invoice by appointment |
-| PUT | `/api/billing/invoices/appointment/{id}/cancel` | Billing 5003 | Cancel invoice |
+| GET | `/api/billing/invoices/{appointmentId}` | Billing 5003 | Invoice by appointment (spec path) |
+| GET | `/api/billing/invoices/appointment/{appointmentId}` | Billing 5003 | Invoice by appointment (legacy alias) |
+| PUT | `/api/billing/invoices/{appointmentId}/cancel` | Billing 5003 | Cancel invoice (spec path) |
+| PUT | `/api/billing/invoices/appointment/{appointmentId}/cancel` | Billing 5003 | Cancel invoice (legacy alias) |
 | POST | `/api/appointments/book` | Appointment 5001 | Book appointment (orchestrated) |
 | GET | `/api/appointments/{id}` | Appointment 5001 | Get appointment |
+| GET | `/api/appointments?patient_id={id}` | Appointment 5001 | List appointments for a patient |
+| GET | `/api/appointments?doctor_id={id}&date=YYYY-MM-DD` | Appointment 5001 | F1 doctor day view |
 | GET | `/api/patients/{id}/appointments` | Appointment 5001 | List a patient’s appointments |
 | PUT | `/api/appointments/{id}/cancel` | Appointment 5001 | Cancel appointment |
+| PUT | `/api/appointments/{id}/complete` | Appointment 5001 | Complete a visit and increment loyalty |
+| PUT | `/api/appointments/{id}/reschedule` | Appointment 5001 | F2 move a confirmed appointment to a new slot |
 | POST | `/api/notifications/send` | Notification 5005 | Log EMAIL and SMS notifications for an appointment |
 | GET | `/api/notifications?patient_id={id}` | Notification 5005 | List a patient’s notifications, newest first |
 | GET | `/api/notifications/{id}` | Notification 5005 | Get one notification |
@@ -298,16 +305,67 @@ Notification sends require `appointment_id` and `type` (`CONFIRMED`, `CANCELLED`
 `COMPLETED`, or `RESCHEDULED`) and return `{"logged": 2}` after recording one row
 for each channel. `patient_id` is required when listing notifications.
 
-### Booking price formula
+For every send, Notification calls:
+
+1. Appointment 5001 for `patient_id`, `doctor_id`, and `slot_id`.
+2. Patient 5004 for the patient’s name, email, and phone.
+3. Doctor & Schedule 5002 twice: the doctor (name, room) and the slot (date, time).
+4. Billing 5003 for the invoice total **only when `type` is `CONFIRMED`**.
+
+It then prints the simulated messages to its terminal, for example:
 
 ```text
-loyalty_percent  = min(50, (completed_visits // 3) * 10)
-loyalty_discount = consultation_fee * loyalty_percent / 100
-insurance_covered = min(consultation_fee * coverage_percent / 100, max_coverage)
-total = max(0, consultation_fee - loyalty_discount - insurance_covered) + 44.00
+EMAIL TO: salma@example.com
+Subject: [MediBook-24] Appointment #15 confirmed
+Body: Dear Salma, your appointment with Dr. Mona Khaled is on 2026-12-27 at 10:30, room A-101. Amount due: 152.00 EGP.
+SMS TO: 01098765432 | MediBook-24: Appt #15 confirmed 2026-12-27 10:30. Pay 152.00 EGP.
 ```
 
-The `44.00` booking fee is added after insurance and is never covered.
+### Web pages and servlets
+
+| Page | Servlet | Purpose |
+|---|---|---|
+| `book.jsp` | `QuoteServlet` (`/quote`) | Shows the Billing quote before confirmation |
+| `confirmation.jsp` | `BookServlet` (`/book`) | Creates the appointment and shows its number and total |
+| `my-appointments.jsp` | `MyAppointmentsServlet` (`/my-appointments`) | Patient history via the Patient 5004 proxy; cancel and reschedule |
+| `reschedule.jsp` | `RescheduleServlet` (`/reschedule`) | F2 choose a new available slot |
+| `doctor.jsp` | `DoctorDashboardServlet` (`/doctor-dashboard`) | F1 doctor day view and Mark completed |
+| `error.jsp` | container error pages | Friendly status/code/message; never a stack trace |
+
+The JSPs never call Flask. Each page is loaded by a Servlet, which calls the REST services
+with a 3-second timeout and forwards either the view model or a friendly error.
+
+### Booking price formula
+
+The Billing Service applies the Phase 2 rule exactly:
+
+```text
+loyalty_percent  = 10 if completed_visits >= 3 else 0
+loyalty_discount = consultation_fee * loyalty_percent / 100
+discounted_fee   = consultation_fee - loyalty_discount
+insurance_covered = min(discounted_fee * coverage_percent / 100, max_coverage)
+total = max(0, discounted_fee - insurance_covered) + 44.00
+```
+
+The 10% loyalty discount is **flat** once the threshold is reached; it does not grow
+every three visits. Insurance applies to the fee **after** the loyalty discount and is
+capped by `max_coverage`. The `44.00` booking fee is added last and is never insured.
+
+All money leaves the Billing Service as JSON numbers, for example `152.00`, never as
+the string `"152.00"`.
+
+#### Verified examples
+
+| Case | Consultation | Plan | Completed visits | Loyalty | Insurance | Booking | Total |
+|---|---:|---|---:|---:|---:|---:|---:|
+| Gold, loyal | 600.00 | GOLD (80%, cap 500) | 5 | 60.00 | 432.00 | 44.00 | **152.00** |
+| Gold, new | 600.00 | GOLD | 2 | 0.00 | 480.00 | 44.00 | **164.00** |
+| Gold, loyal | 300.00 | GOLD | 4 | 30.00 | 216.00 | 44.00 | **98.00** |
+| Basic | 350.00 | BASIC (50%, cap 200) | 0 | 0.00 | 175.00 | 44.00 | **219.00** |
+| Basic cap | 600.00 | BASIC | 0 | 0.00 | 200.00 | 44.00 | **444.00** |
+| No plan | 400.00 | none | 0 | 0.00 | 0.00 | 44.00 | **444.00** |
+| Staff | 250.00 | STAFF (100%, cap 300) | 3 | 25.00 | 225.00 | 44.00 | **44.00** |
+| Staff cap | 600.00 | STAFF | 3 | 60.00 | 300.00 | 44.00 | **284.00** |
 
 ---
 
@@ -329,17 +387,17 @@ Run the folders in order:
 
 1. **Health** — all five services.
 2. **Doctor & Schedule** — list doctors and slots.
-3. **Patient** — register the three test patients and log in.
-4. **Billing** — plan lookup, quote, and invoice lookup.
-5. **Appointment** — book, read, and cancel a smoke-test appointment.
-6. **Notification** — send and read notification log entries.
-7. **Error Cases** — `400`, `404`, `409`, and a `503` test (stop the Patient Service first).
+3. **Patient** — register the three test patients, log in, and list a patient’s appointments through the Patient Service proxy.
+4. **Billing** — plan lookup and numeric quote.
+5. **Appointment** — book, read, list by patient, list by doctor/date, invoice lookup/cancel through the spec paths and aliases, reschedule, complete, and cancel a smoke-test appointment.
+6. **Notification** — send (EMAIL + SMS fan-out) and read notification log entries.
+7. **Error Cases** — `400` missing reason, `400` missing appointment filter, `404`, `409`, and a `503` test (stop the Patient Service first).
 
-The collection asserts the standard error envelope and HTTP status codes.
+The collection asserts the standard error envelope, numeric money, and HTTP status codes.
 
 ---
 
-## 9. Phase 1 acceptance evidence
+## 9. Acceptance evidence (Phase 2 + 3)
 
 - [x] All five Flask services start on ports `5001`–`5005`.
 - [x] All five `/health` endpoints return JSON with `"status": "UP"`.
@@ -348,14 +406,32 @@ The collection asserts the standard error envelope and HTTP status codes.
 - [x] No service reads another service’s tables.
 - [x] Service URLs are read from configuration, not hard-coded in business logic.
 - [x] JSP pages call Servlets only; Servlets call Flask with a 3-second timeout.
-- [x] The Postman collection covers health, core flows, and error responses.
+- [x] Billing uses the flat 10% loyalty rule and applies insurance after loyalty.
+- [x] Billing returns money as JSON numbers (`152.00`, not `"152.00"`).
+- [x] Booking requires a non-empty `reason`.
+- [x] `book.jsp` + `QuoteServlet` show the quote and `confirmation.jsp` + `BookServlet` confirm it.
+- [x] `my-appointments.jsp` lists history, cancels, and reschedules confirmed visits.
+- [x] `doctor.jsp` provides the F1 day view and Mark completed, which increments visits and re-prices future quotes.
+- [x] Notification fans out to Patient, Doctor twice, and Billing (CONFIRMED only) and prints EMAIL + SMS.
+- [x] `error.jsp` renders backend failures with a friendly message and no stack trace.
+- [x] The Postman collection covers every endpoint, numeric money, the new flows, and error responses.
 - [x] Every team member has commits in the repository history.
 
-Health-check evidence is stored in [`docs/evidence/health-check.log`](docs/evidence/health-check.log). Regenerate it with:
+Smoke/health evidence is stored in [`docs/evidence/health-check.log`](docs/evidence/health-check.log) and the full Phase 2/3 run in [`docs/evidence/phase-2-3-evidence.md`](docs/evidence/phase-2-3-evidence.md). Regenerate the API smoke test with:
 
 ```bash
 ./scripts/smoke-test.sh
+python3 scripts/verify-billing-formula.py
 ```
+
+The Postman collection can be executed headlessly with Newman:
+
+```bash
+newman run postman/MediBook-24.postman_collection.json
+```
+
+Recorded results: 69 smoke checks passed, 8/8 billing cases passed, and
+51 Postman requests / 99 assertions passed with 0 failures.
 
 ### Confirmation of T = 24 values
 
@@ -363,14 +439,15 @@ All services use `TEAM_NUMBER=24`; the clinic is `MediBook-24`, the booking fee 
 
 ---
 
-## 10. Known limitations and Phase 2 plan
+## 10. Known limitations
 
-- Notification delivery is a **stub**: messages are composed and stored in `notification_log` but no real email/SMS gateway is called.
+- Notification delivery is **simulated**: messages are composed, printed to the Notification Service terminal, and stored in `notification_log`; no real email/SMS gateway is called.
 - Authentication is session-based in the JSP app. There are no JWT or API tokens between services yet.
-- The web UI currently covers registration, login, doctor browsing, and slot viewing. Full booking/cancel screens and invoice history are Phase 2 work.
-- Appointment completion and the “increment completed visits” flow exist at the API level but are not yet exposed in the UI.
-- Phase 2 will add payment simulation, appointment history, admin dashboards, and real notification delivery.
+- Payments are not processed online; the invoice total is shown and stored for collection at the clinic.
+- The doctor dashboard is an F1 day view, not a full clinician administration console.
+- Rescheduling is the F2 bonus and only allows another slot with the same doctor; the invoice does not change.
 - The booking flow uses an atomic slot update (`AVAILABLE` → `BOOKED`) and compensating actions so a failed invoice or notification does not leave a booked slot without an appointment.
+- A cross-service completion is not a distributed transaction: if Patient 5004 is unavailable after the appointment is marked `COMPLETED`, the response is an error and the loyalty counter must be retried.
 
 ---
 
@@ -383,8 +460,11 @@ All services use `TEAM_NUMBER=24`; the clinic is `MediBook-24`, the booking fee 
 - [x] Postman collection `postman/MediBook-24.postman_collection.json`
 - [x] Health-check evidence in `docs/evidence/health-check.log`
 - [x] Confirmation that `T = 24` values are used
-- [x] Five service skeletons with `config.py`, `/health`, and standard errors
-- [x] JSP/Servlet web app skeleton on Tomcat `8080`
+- [x] Five services with `config.py`, `/health`, and standard errors
+- [x] JSP/Servlet web app on Tomcat `8080`
+- [x] Booking, confirmation, history, reschedule, doctor dashboard, and error pages
+- [x] Notification fan-out with simulated EMAIL and SMS output
 - [x] Manual run instructions for the full stack
+- [x] Phase 2/3 evidence in `docs/evidence/phase-2-3-evidence.md`
 
 The only submission item that must be added outside the repository is the Google Classroom submission note and, if required by the instructor, screenshots of the running services.

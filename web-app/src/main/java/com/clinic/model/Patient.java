@@ -70,4 +70,18 @@ public class Patient {
     public void setCompletedVisits(int completedVisits) {
         this.completedVisits = completedVisits;
     }
+
+    /**
+     * Two-letter initials for the patient avatar in dashboard views.
+     */
+    public String getInitials() {
+        if (name == null || name.isBlank()) {
+            return "PT";
+        }
+        String[] parts = name.trim().split("\\s+");
+        if (parts.length >= 2) {
+            return ("" + parts[0].charAt(0) + parts[1].charAt(0)).toUpperCase();
+        }
+        return parts[0].substring(0, Math.min(2, parts[0].length())).toUpperCase();
+    }
 }

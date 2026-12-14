@@ -1,0 +1,10 @@
+PASS Gold, loyal: visits=5 plan=GOLD fee=600.00 loyalty=60.00 insurance=432.00 booking=44.00 total=152.00 money=JSON numbers
+PASS Gold, below threshold: visits=2 plan=GOLD fee=600.00 loyalty=0.00 insurance=480.00 booking=44.00 total=164.00 money=JSON numbers
+PASS Gold, loyal: visits=4 plan=GOLD fee=300.00 loyalty=30.00 insurance=216.00 booking=44.00 total=98.00 money=JSON numbers
+PASS Basic: visits=0 plan=BASIC fee=350.00 loyalty=0.00 insurance=175.00 booking=44.00 total=219.00 money=JSON numbers
+PASS Basic cap: visits=0 plan=BASIC fee=600.00 loyalty=0.00 insurance=200.00 booking=44.00 total=444.00 money=JSON numbers
+PASS No plan: visits=0 plan=none fee=400.00 loyalty=0.00 insurance=0.00 booking=44.00 total=444.00 money=JSON numbers
+PASS Staff: visits=3 plan=STAFF fee=250.00 loyalty=25.00 insurance=225.00 booking=44.00 total=44.00 money=JSON numbers
+PASS Staff cap: visits=3 plan=STAFF fee=600.00 loyalty=60.00 insurance=300.00 booking=44.00 total=284.00 money=JSON numbers
+
+All 8 billing cases pass; money values are JSON numbers.

@@ -1,0 +1,96 @@
+
+== 1. Health endpoints ==
+  PASS  Appointment /health (HTTP 200)
+  PASS  Appointment reports service=appointment status=UP
+  PASS  Doctor /health (HTTP 200)
+  PASS  Doctor reports service=doctor status=UP
+  PASS  Billing /health (HTTP 200)
+  PASS  Billing reports service=billing status=UP
+  PASS  Patient /health (HTTP 200)
+  PASS  Patient reports service=patient status=UP
+  PASS  Notification /health (HTTP 200)
+  PASS  Notification reports service=notification status=UP
+
+== 2. Doctor and slot data ==
+  PASS  List doctors (HTTP 200)
+  PASS  Sample data has at least 5 doctors (5)
+  PASS  Found available slot 4 for doctor 1 (fee 600.0)
+
+== 3. Test patients (created through the API, never SQL) ==
+  PASS  Registered self-pay patient
+  PASS  Login self-pay patient (HTTP 200)
+  PASS  self-pay patient_id=1
+  PASS  Registered BASIC patient
+  PASS  Login BASIC patient (HTTP 200)
+  PASS  BASIC patient_id=2
+  PASS  Registered GOLD patient
+  PASS  Login GOLD patient (HTTP 200)
+  PASS  GOLD patient_id=3
+
+== 4. Billing: numeric money and the Phase 2 formula ==
+  PASS  Get BASIC insurance plan (HTTP 200)
+  PASS  BASIC coverage is numeric 50% (50.0)
+  PASS  Billing quote for self-pay patient (HTTP 200)
+  PASS  Self-pay total = fee + 44, all money fields are JSON numbers
+  PASS  Billing quote for GOLD patient (HTTP 200)
+  PASS  GOLD quote returns numeric booking_fee, insurance and total
+
+== 5. Booking: strict reason validation and confirmation payload ==
+  PASS  Missing reason is rejected (HTTP 400)
+  PASS  Missing reason uses the standard error envelope
+  PASS  Book appointment with reason (HTTP 201)
+  PASS  appointment_id=1 status=CONFIRMED invoice_fee=44.0 notification=SENT
+  PASS  Booking response has numeric money and notification SENT
+  PASS  Get appointment (HTTP 200)
+
+== 6. Appointment queries and Patient proxy ==
+  PASS  List appointments by patient_id (HTTP 200)
+  PASS  Patient query contains appointment 1
+  PASS  List appointments by doctor_id and date (HTTP 200)
+  PASS  Patient Service appointment proxy (HTTP 200)
+  PASS  Patient proxy contains appointment 1
+  PASS  Appointment list without a filter is rejected (HTTP 400)
+
+== 7. Notifications: EMAIL + SMS fan-out and invoice ==
+  PASS  Send CONFIRMED notification (HTTP 201)
+  PASS  Notification logged exactly one EMAIL and one SMS row
+  PASS  List notifications for appointment (HTTP 200)
+  PASS  Notification log contains both EMAIL and SMS channels
+  PASS  Get invoice using the spec path (HTTP 200)
+  PASS  Invoice total matches fee - loyalty - insurance + booking and is numeric
+
+== 8. F2 reschedule and F1 completion ==
+  PASS  Reschedule to another available slot (HTTP 200)
+  PASS  Appointment now uses new slot 3
+  PASS  Old slot 4 was released
+  PASS  Complete appointment (HTTP 200)
+  PASS  Completion returned COMPLETED and a numeric completed_visits
+  PASS  Completing twice is rejected (HTTP 409)
+  PASS  Cancelling a completed appointment is rejected (HTTP 409)
+
+== 9. Cancellation: release the slot and cancel the invoice ==
+  PASS  Book appointment for cancellation (HTTP 201)
+  PASS  Cancel appointment (HTTP 200)
+  PASS  Cancelled slot 4 is AVAILABLE again
+  PASS  Invoice for cancelled appointment is CANCELLED
+  PASS  Second cancellation is rejected (HTTP 409)
+
+== 10. Standard error responses ==
+  PASS  404 unknown doctor (HTTP 404)
+  PASS  404 uses standard error envelope
+  PASS  400 missing registration name (HTTP 400)
+  PASS  400 uses standard error envelope
+  PASS  409 duplicate email (HTTP 409)
+  PASS  409 uses standard error envelope
+  PASS  400 unsupported notification type (HTTP 400)
+  SKIP  503 example (set TEST_503=1 after stopping Patient Service)
+
+== 11. Web app: JSP pages through Servlets ==
+  PASS  Tomcat web app responds at http://localhost:8090/medibook/
+  PASS  Web login redirects to the doctor list
+  PASS  book.jsp quote page renders the price breakdown
+  PASS  my-appointments.jsp renders for the signed-in patient
+
+=============================================
+ Result: 69 passed, 0 failed
+=============================================

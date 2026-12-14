@@ -1,0 +1,278 @@
+MediBook-24 — Clinic Appointment System (Phase 2 + 3)
+
+❏ 1. Health
+↳ Appointment /health (5001)
+  GET http://localhost:5001/health [200 OK, 205B, 58ms]
+  ✓  Status is 200
+  ✓  Service is UP
+
+↳ Doctor /health (5002)
+  GET http://localhost:5002/health [200 OK, 200B, 9ms]
+  ✓  Status is 200
+  ✓  Service is UP
+
+↳ Billing /health (5003)
+  GET http://localhost:5003/health [200 OK, 201B, 7ms]
+  ✓  Status is 200
+  ✓  Service is UP
+
+↳ Patient /health (5004)
+  GET http://localhost:5004/health [200 OK, 201B, 7ms]
+  ✓  Status is 200
+  ✓  Service is UP
+
+↳ Notification /health (5005)
+  GET http://localhost:5005/health [200 OK, 206B, 8ms]
+  ✓  Status is 200
+  ✓  Service is UP
+
+❏ 2. Doctor & Schedule
+↳ List all doctors
+  GET http://localhost:5002/api/doctors [200 OK, 688B, 30ms]
+  ✓  Status is 200
+  ✓  At least 5 doctors
+
+↳ Get doctor by ID
+  GET http://localhost:5002/api/doctors/1 [200 OK, 272B, 24ms]
+  ✓  Status is 200
+  ✓  Doctor ID matches
+
+↳ List available slots
+  GET http://localhost:5002/api/doctors/1/slots [200 OK, 548B, 26ms]
+  ✓  Status is 200
+  ✓  An AVAILABLE slot exists
+
+↳ Get slot by ID
+  GET http://localhost:5002/api/slots/4 [200 OK, 260B, 32ms]
+  ✓  Status is 200
+  ✓  Slot is available
+
+↳ Reserve slot (internal)
+  PUT http://localhost:5002/api/slots/4/reserve [200 OK, 257B, 26ms]
+  ✓  Status is 200
+  ✓  Slot is BOOKED
+
+↳ Release slot (internal)
+  PUT http://localhost:5002/api/slots/4/release [200 OK, 260B, 24ms]
+  ✓  Status is 200
+  ✓  Slot is AVAILABLE again
+
+❏ 3. Patient
+↳ Register self-pay
+  POST http://localhost:5004/api/patients/register [201 CREATED, 310B, 215ms]
+  ✓  Created or already registered
+  ✓  Password hash not returned
+
+↳ Register BASIC
+  POST http://localhost:5004/api/patients/register [201 CREATED, 308B, 231ms]
+  ✓  Created or already registered
+  ✓  Password hash not returned
+
+↳ Register GOLD
+  POST http://localhost:5004/api/patients/register [201 CREATED, 308B, 231ms]
+  ✓  Created or already registered
+  ✓  Password hash not returned
+
+↳ Login self-pay patient
+  POST http://localhost:5004/api/patients/login [200 OK, 206B, 204ms]
+  ✓  Status is 200
+  ✓  Stores patient_id
+
+↳ Get patient profile
+  GET http://localhost:5004/api/patients/1 [200 OK, 305B, 23ms]
+  ✓  Status is 200
+  ✓  No password hash in response
+
+↳ Increment completed visits
+  PUT http://localhost:5004/api/patients/1/visits [200 OK, 203B, 23ms]
+  ✓  Status is 200
+  ✓  completed_visits is numeric
+
+↳ List patient appointments through Patient Service
+  GET http://localhost:5004/api/patients/1/appointments [200 OK, 167B, 45ms]
+  ✓  Status is 200
+  ✓  Appointment list is proxied
+
+❏ 4. Billing
+↳ Get BASIC plan
+  GET http://localhost:5003/api/billing/plans/BASIC [200 OK, 259B, 23ms]
+  ✓  Status is 200
+  ✓  BASIC coverage is 50%
+
+↳ Quote for patient and doctor
+  POST http://localhost:5003/api/billing/quote [200 OK, 273B, 49ms]
+  ✓  Status is 200
+  ✓  Booking fee is 44.00 (T = 24)
+
+❏ 5. Appointment
+↳ Book appointment
+  POST http://localhost:5001/api/appointments/book [201 CREATED, 741B, 333ms]
+  ✓  Status is 201
+  ✓  Appointment, numeric invoice, and notification
+
+↳ Get appointment
+  GET http://localhost:5001/api/appointments/1 [200 OK, 496B, 45ms]
+  ✓  Status is 200
+  ✓  Appointment is confirmed
+
+↳ List appointments by patient
+  GET http://localhost:5001/api/appointments?patient_id=1 [200 OK, 498B, 44ms]
+  ✓  Status is 200
+  ✓  Contains the booked appointment
+
+↳ List appointments by doctor and date
+  GET http://localhost:5001/api/appointments?doctor_id=1&date=2026-12-27 [200 OK, 498B, 44ms]
+  ✓  Status is 200
+  ✓  Doctor day view is a list
+
+↳ List patient appointments
+  GET http://localhost:5001/api/patients/1/appointments [200 OK, 498B, 43ms]
+  ✓  Status is 200
+  ✓  Contains the booked appointment
+
+↳ Get invoice by appointment (spec path)
+  GET http://localhost:5003/api/billing/invoices/1 [200 OK, 375B, 23ms]
+  ✓  Status is 200
+  ✓  Invoice matches appointment and numeric fee
+
+↳ Get invoice using legacy alias
+  GET http://localhost:5003/api/billing/invoices/appointment/1 [200 OK, 375B, 23ms]
+  ✓  Status is 200
+  ✓  Legacy alias still returns numeric money
+
+↳ Confirm booked slot returns 409
+  POST http://localhost:5001/api/appointments/book [409 CONFLICT, 248B, 71ms]
+  ✓  Status is 409
+  ✓  SLOT_NOT_AVAILABLE error envelope
+
+↳ Reschedule appointment (F2 bonus)
+  GET http://localhost:5002/api/doctors/1/slots [200 OK, 453B, 22ms]
+  PUT http://localhost:5001/api/appointments/1/reschedule [200 OK, 472B, 233ms]
+  ✓  Status is 200
+  ✓  Appointment moved to the new slot
+  ✓  The invoice did not change
+
+↳ Complete appointment (F1 dashboard)
+  PUT http://localhost:5001/api/appointments/1/complete [200 OK, 394B, 187ms]
+  ✓  Status is 200
+  ✓  Visit completed and loyalty incremented
+
+↳ Complete again returns 409
+  PUT http://localhost:5001/api/appointments/1/complete [409 CONFLICT, 276B, 21ms]
+  ✓  Status is 409
+  ✓  Standard INVALID_STATUS envelope
+
+↳ Cancel completed appointment returns 409
+  PUT http://localhost:5001/api/appointments/1/cancel [409 CONFLICT, 276B, 23ms]
+  ✓  Status is 409
+
+↳ Book appointment for cancellation flow
+  POST http://localhost:5001/api/appointments/book [201 CREATED, 744B, 330ms]
+  ✓  Status is 201
+  ✓  Store the cancellation appointment
+
+↳ Cancel invoice using spec path
+  PUT http://localhost:5003/api/billing/invoices/2/cancel [200 OK, 378B, 38ms]
+  ✓  Status is 200
+  ✓  Invoice is cancelled
+
+↳ Cancel invoice using legacy alias already-cancelled
+  PUT http://localhost:5003/api/billing/invoices/appointment/2/cancel [409 CONFLICT, 278B, 23ms]
+  ✓  Status is 409
+  ✓  Legacy cancel alias reaches the same invoice
+
+↳ Cancel appointment
+  PUT http://localhost:5001/api/appointments/2/cancel [200 OK, 376B, 206ms]
+  ✓  Status is 200
+  ✓  Appointment is cancelled
+
+↳ Cancel again returns 409
+  PUT http://localhost:5001/api/appointments/2/cancel [409 CONFLICT, 276B, 24ms]
+  ✓  Status is 409
+  ✓  INVALID_STATUS error envelope
+
+❏ 6. Notification
+↳ Send notification
+  POST http://localhost:5005/api/notifications/send [201 CREATED, 183B, 146ms]
+  ✓  Status is 201
+  ✓  Both notification channels logged
+
+↳ List notifications for patient
+  GET http://localhost:5005/api/notifications?patient_id=1 [200 OK, 2.81kB, 21ms]
+  ✓  Status is 200
+  ✓  Both notification channels are listed
+
+↳ Get notification by ID
+  GET http://localhost:5005/api/notifications/12 [200 OK, 367B, 23ms]
+  ✓  Status is 200
+  ✓  Notification matches the stored ID
+
+↳ List notifications for appointment
+  GET http://localhost:5005/api/notifications/appointment/1 [200 OK, 1.93kB, 23ms]
+  ✓  Status is 200
+  ✓  At least one notification
+
+❏ 7. Error Cases
+↳ 400 — missing registration name
+  POST http://localhost:5004/api/patients/register [400 BAD REQUEST, 241B, 5ms]
+  ✓  Status is 400
+  ✓  VALIDATION_ERROR envelope
+
+↳ 404 — unknown doctor
+  GET http://localhost:5002/api/doctors/999999 [404 NOT FOUND, 239B, 23ms]
+  ✓  Status is 404
+  ✓  NOT_FOUND envelope
+
+↳ 404 — unknown appointment
+  GET http://localhost:5001/api/appointments/999999 [404 NOT FOUND, 244B, 23ms]
+  ✓  Status is 404
+  ✓  NOT_FOUND envelope
+
+↳ 409 — duplicate email
+  POST http://localhost:5004/api/patients/register [409 CONFLICT, 245B, 211ms]
+  ✓  Status is 409
+  ✓  EMAIL_EXISTS envelope
+
+↳ 503 — billing quote with Patient Service stopped
+  POST http://localhost:5003/api/billing/quote [200 OK, 273B, 51ms]
+  ✓  503 when dependency is down, 200 otherwise
+
+↳ 400 — booking without a reason
+  POST http://localhost:5001/api/appointments/book [400 BAD REQUEST, 243B, 5ms]
+  ✓  Status is 400
+  ✓  Reason is required
+
+↳ 400 — appointment list without a filter
+  GET http://localhost:5001/api/appointments [400 BAD REQUEST, 260B, 5ms]
+  ✓  Status is 400
+  ✓  A patient or doctor filter is required
+
+↳ 400 — unsupported notification type
+  POST http://localhost:5005/api/notifications/send [400 BAD REQUEST, 286B, 6ms]
+  ✓  Status is 400
+  ✓  Standard VALIDATION_ERROR envelope
+
+↳ 409 — invoice already exists for an appointment
+  POST http://localhost:5003/api/billing/invoices [409 CONFLICT, 260B, 25ms]
+  ✓  Status is 409
+  ✓  INVOICE_EXISTS envelope
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                51 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                50 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                99 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 4.6s                                       │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 12.31kB (approx)                          │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 70ms [min: 5ms, max: 333ms, s.d.: 88ms] │
+└────────────────────────────────────────────────────────────────┘

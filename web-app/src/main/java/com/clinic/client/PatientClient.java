@@ -1,15 +1,22 @@
 package com.clinic.client;
 
+import com.clinic.model.Appointment;
 import com.clinic.model.Patient;
+import com.google.gson.reflect.TypeToken;
 
+import java.lang.reflect.Type;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
- * REST client for Phase 1 Patient Service (:5004) operations:
- * registration, login, and profile retrieval.
+ * REST client for Patient Service (:5004) operations: registration, login,
+ * profile retrieval, and the appointment-history proxy.
  */
 public class PatientClient {
+
+    private static final Type APPOINTMENT_LIST_TYPE =
+            new TypeToken<List<Appointment>>() {}.getType();
 
     /**
      * Registers a new patient via POST /api/patients/register.
@@ -52,5 +59,15 @@ public class PatientClient {
     public Patient getPatient(int patientId) throws ServiceException {
         String url = ServiceConfig.getPatientServiceUrl() + "/api/patients/" + patientId;
         return RestClientSupport.get(url, Patient.class);
+    }
+
+    /**
+     * Reads a patient's history through the Patient Service proxy
+     * GET /api/patients/{patient_id}/appointments (section 5.4).
+     */
+    public List<Appointment> getAppointments(int patientId) throws ServiceException {
+        String url = ServiceConfig.getPatientServiceUrl()
+                + "/api/patients/" + patientId + "/appointments";
+        return RestClientSupport.get(url, APPOINTMENT_LIST_TYPE);
     }
 }

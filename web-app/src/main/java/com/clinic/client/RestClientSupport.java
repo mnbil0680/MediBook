@@ -46,6 +46,18 @@ final class RestClientSupport {
         return sendAndParse(request, responseType);
     }
 
+    static <T> T put(String url, Object body, Type responseType) throws ServiceException {
+        HttpRequest.Builder builder = baseRequest(url);
+        if (body == null) {
+            builder.PUT(HttpRequest.BodyPublishers.noBody());
+        } else {
+            String json = GSON.toJson(body);
+            builder.header("Content-Type", "application/json")
+                    .PUT(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8));
+        }
+        return sendAndParse(builder.build(), responseType);
+    }
+
     private static HttpRequest.Builder baseRequest(String url) {
         return HttpRequest.newBuilder()
                 .uri(URI.create(url))

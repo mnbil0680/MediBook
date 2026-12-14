@@ -248,6 +248,7 @@
         var els = {
             date: document.querySelector("[data-summary-date]"),
             time: document.querySelector("[data-summary-time]"),
+            book: document.querySelector("[data-book-link]"),
             dateTabs: document.querySelectorAll("[data-date-tab]"),
             slotGroups: document.querySelectorAll("[data-slot-group]")
         };
@@ -273,6 +274,9 @@
 
             if (els.date) els.date.textContent = slot.dataset.dateLabel || "—";
             if (els.time) els.time.textContent = slot.dataset.time || "—";
+            if (els.book) {
+                els.book.href = els.book.dataset.bookBase + slot.dataset.slotId;
+            }
         }
 
         function resetSlot() {
@@ -284,6 +288,7 @@
             if (summary) summary.hidden = true;
             if (els.date) els.date.textContent = "—";
             if (els.time) els.time.textContent = "—";
+            if (els.book) els.book.href = "#";
         }
 
         els.dateTabs.forEach(function (tab) {

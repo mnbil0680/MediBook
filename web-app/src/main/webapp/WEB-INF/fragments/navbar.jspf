@@ -32,6 +32,8 @@
             <ul class="nav-links" id="mobile-navigation" data-nav-links>
                 <li><a class="${activeNav == 'doctors' ? 'is-active' : ''}" href="doctors">Doctors</a></li>
                 <li><a class="${activeNav == 'slots' ? 'is-active' : ''}" href="slots">Available slots</a></li>
+                <li><a class="${activeNav == 'visits' ? 'is-active' : ''}" href="my-appointments">My visits</a></li>
+                <li><a class="${activeNav == 'doctor' ? 'is-active' : ''}" href="doctor-dashboard">Doctor desk</a></li>
             </ul>
 
             <div class="nav-actions">

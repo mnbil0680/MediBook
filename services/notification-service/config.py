@@ -27,5 +27,8 @@ class Config:
     APPOINTMENT_SERVICE_URL = os.getenv(
         "APPOINTMENT_SERVICE_URL", "http://localhost:5001"
     )
+    PATIENT_SERVICE_URL = os.getenv("PATIENT_SERVICE_URL", "http://localhost:5004")
+    DOCTOR_SERVICE_URL = os.getenv("DOCTOR_SERVICE_URL", "http://localhost:5002")
+    BILLING_SERVICE_URL = os.getenv("BILLING_SERVICE_URL", "http://localhost:5003")
 
     FLASK_DEBUG = os.getenv("FLASK_DEBUG", "0") == "1"

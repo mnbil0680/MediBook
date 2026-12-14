@@ -37,7 +37,7 @@ def serialize_appointment(row):
     if row is None:
         return None
 
-    return {
+    appointment = {
         "appointment_id": row["appointment_id"],
         "patient_id": row["patient_id"],
         "doctor_id": row["doctor_id"],
@@ -47,3 +47,9 @@ def serialize_appointment(row):
         "created_at": _iso(row.get("created_at")),
         "updated_at": _iso(row.get("updated_at")),
     }
+    # Callers may supply slot fields from the Doctor & Schedule API.
+    if "slot_date" in row:
+        appointment["slot_date"] = _iso(row["slot_date"])
+    if "start_time" in row:
+        appointment["start_time"] = _time(row["start_time"])
+    return appointment

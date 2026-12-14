@@ -50,4 +50,12 @@ public class DoctorClient {
         }
         return RestClientSupport.get(url.toString(), SLOT_LIST_TYPE);
     }
+
+    /**
+     * Fetches a single slot by ID (GET /api/slots/{slot_id}).
+     */
+    public Slot getSlot(int slotId) throws ServiceException {
+        String url = ServiceConfig.getDoctorServiceUrl() + "/api/slots/" + slotId;
+        return RestClientSupport.get(url, Slot.class);
+    }
 }

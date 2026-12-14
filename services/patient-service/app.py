@@ -234,5 +234,50 @@ def increment_visits(patient_id: int):
             conn.close()
 
 
+@app.get("/api/patients/<int:patient_id>/appointments")
+def get_patient_appointments(patient_id: int):
+    """Return a patient's appointments via the Appointment Service.
+
+    The course document names this path on the Patient Service (section 5.4),
+    while the Appointment Service owns the appointments table.
+    """
+    conn = None
+    cursor = None
+    try:
+        conn = get_db_connection()
+        cursor = conn.cursor(dictionary=True)
+        cursor.execute(
+            "SELECT patient_id FROM patients WHERE patient_id = %s", (patient_id,)
+        )
+        if cursor.fetchone() is None:
+            return error_response(
+                404, "NOT_FOUND", f"Patient {patient_id} not found"
+            )
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+    try:
+        response = requests.get(
+            f"{app.config['APPOINTMENT_SERVICE_URL']}"
+            f"/api/patients/{patient_id}/appointments",
+            timeout=3,
+        )
+    except requests.exceptions.RequestException:
+        return error_response(
+            503, "SERVICE_UNAVAILABLE", "Appointment Service is unavailable"
+        )
+
+    if response.status_code != 200:
+        return error_response(
+            503,
+            "SERVICE_UNAVAILABLE",
+            "Appointment Service returned an unexpected error",
+        )
+    return jsonify(response.json()), 200
+
+
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5004, debug=Config.FLASK_DEBUG)

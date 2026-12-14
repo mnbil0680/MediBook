@@ -2613,3 +2613,288 @@ svg[stroke="currentColor"] {
     background: #FAFBFC;
     font-size: 0.84rem;
 }
+
+/* --------------------------------------------------------------------------
+   Phase 2/3 views: booking confirmation, visit history, doctor dashboard,
+   and the friendly error page.
+   -------------------------------------------------------------------------- */
+
+.money-credit {
+    color: var(--success);
+}
+
+.confirmation-number {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
+    border: 1px solid rgba(22, 163, 138, 0.26);
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, var(--mb-teal-soft), #FFFFFF);
+}
+
+.confirmation-number span {
+    color: var(--muted);
+    font-size: 0.82rem;
+    font-weight: 600;
+}
+
+.confirmation-number strong {
+    font-family: var(--font-display);
+    font-size: 1.6rem;
+    letter-spacing: -0.02em;
+    color: var(--mb-teal-deep);
+}
+
+.visit-list {
+    display: grid;
+    gap: 16px;
+}
+
+.visit-card {
+    display: flex;
+    align-items: stretch;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 20px 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-xs);
+}
+
+.visit-card__main {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+    min-width: 0;
+    flex: 1;
+}
+
+.visit-card__body {
+    min-width: 0;
+    flex: 1;
+}
+
+.visit-card__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 12px;
+}
+
+.visit-card__head h2 {
+    margin: 0 0 2px;
+    font-size: 1.05rem;
+}
+
+.visit-card__head p {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.78rem;
+}
+
+.visit-card__head p .dot {
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--line-strong);
+}
+
+.visit-meta {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0 0 10px;
+}
+
+.visit-meta div {
+    padding: 9px 11px;
+    border-radius: var(--radius-xs);
+    background: #F5F7F9;
+}
+
+.visit-meta dt {
+    color: var(--muted);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.visit-meta dd {
+    margin: 2px 0 0;
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.visit-reason {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.82rem;
+}
+
+.visit-reason strong {
+    color: var(--ink-soft);
+}
+
+.visit-card__actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex: none;
+    font-size: 0.8rem;
+}
+
+.visit-card__actions form {
+    margin: 0;
+}
+
+.empty-state--lg {
+    display: grid;
+    justify-items: center;
+    gap: 14px;
+    padding: 46px 24px;
+    background: var(--surface);
+}
+
+.empty-state--lg p {
+    margin: 0;
+}
+
+.error-page {
+    padding: 64px 0 96px;
+    background:
+        radial-gradient(650px 320px at 88% 4%, rgba(22, 163, 138, 0.12), transparent 65%),
+        radial-gradient(520px 300px at 6% 96%, rgba(5, 90, 200, 0.07), transparent 62%),
+        var(--bg);
+}
+
+.error-card {
+    max-width: 620px;
+    margin: 0 auto;
+    padding: 44px 40px;
+    text-align: center;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-md);
+}
+
+.error-card__code {
+    font-family: var(--font-display);
+    font-size: clamp(5rem, 12vw, 8rem);
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.06em;
+    background: var(--mb-gradient-primary);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    opacity: 0.9;
+    margin-bottom: 12px;
+}
+
+.error-card h1 {
+    margin: 14px 0 10px;
+    font-size: clamp(1.4rem, 3vw, 1.9rem);
+}
+
+.error-card__message {
+    color: var(--ink-soft);
+    font-size: 0.98rem;
+}
+
+.error-card__hint {
+    color: var(--muted-light);
+    font-size: 0.8rem;
+}
+
+.error-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 22px;
+}
+
+@media (max-width: 920px) {
+    .visit-meta {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 760px) {
+    .visit-card {
+        flex-direction: column;
+    }
+
+    .visit-card__actions {
+        justify-content: flex-start;
+    }
+
+    .visit-card__head {
+        flex-direction: column;
+    }
+
+    .error-card {
+        padding: 32px 22px;
+    }
+}
+
+@media (max-width: 560px) {
+    .visit-meta {
+        grid-template-columns: 1fr;
+    }
+}
+
+.visit-card__actions {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.reschedule-form {
+    display: grid;
+    gap: 18px;
+}
+
+.reschedule-date h3 {
+    margin: 0 0 8px;
+    color: var(--ink-soft);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+
+.slot--selectable {
+    position: relative;
+    cursor: pointer;
+}
+
+.slot--selectable input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.slot--selectable:has(input:checked) {
+    border-color: var(--mb-teal);
+    background: var(--mb-teal-soft);
+    color: var(--mb-teal-deep);
+    box-shadow: 0 0 0 3px rgba(22, 163, 138, 0.16);
+}
+
+.slot--selectable:has(input:focus-visible) {
+    outline: 3px solid rgba(5, 90, 200, 0.35);
+    outline-offset: 2px;
+}

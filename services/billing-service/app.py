@@ -76,17 +76,28 @@ def valid_positive_ids(payload, required_fields):
 
 
 def calculate_billing(patient, doctor):
+    """Apply the Phase 2 rule exactly as the course document states it.
+
+    1. The 10% loyalty discount is taken off the consultation fee once the
+       patient reaches the loyalty threshold (3 completed visits for T = 24).
+    2. Insurance covers its percentage of the *discounted* fee, capped at the
+       plan's maximum coverage.
+    3. The 44.00 booking fee is added last and is never insured.
+    """
     consultation_fee = money(doctor["consultation_fee"])
 
     threshold = max(1, int(Config.LOYALTY_VISIT_THRESHOLD))
     completed_visits = int(patient.get("completed_visits", 0) or 0)
-    loyalty_percent = min(
-        50,
-        (completed_visits // threshold) * int(Config.LOYALTY_DISCOUNT_PERCENT),
+    loyalty_percent = (
+        int(Config.LOYALTY_DISCOUNT_PERCENT)
+        if completed_visits >= threshold
+        else 0
     )
     loyalty_discount = (
         consultation_fee * Decimal(loyalty_percent) / Decimal("100")
     ).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
+
+    discounted_fee = consultation_fee - loyalty_discount
 
     insurance_covered = Decimal("0.00")
     plan_code = patient.get("insurance_plan_code")
@@ -101,26 +112,26 @@ def calculate_billing(patient, doctor):
             coverage_percent = money(plan["coverage_percent"])
             max_coverage = money(plan["max_coverage"])
             insurance_covered = min(
-                consultation_fee * coverage_percent / Decimal("100"),
+                discounted_fee * coverage_percent / Decimal("100"),
                 max_coverage,
             ).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
 
     # Booking fee is fixed by the team number and is never covered by insurance.
     booking_fee = money(Config.BOOKING_FEE)
     total = (
-        max(
-            Decimal("0.00"),
-            consultation_fee - loyalty_discount - insurance_covered,
-        )
-        + booking_fee
+        max(Decimal("0.00"), discounted_fee - insurance_covered) + booking_fee
     ).quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
 
+    # Ground rule 2: money leaves the service as JSON numbers, not strings.
+    def number(value):
+        return float(value)
+
     return {
-        "consultation_fee": str(consultation_fee),
-        "loyalty_discount": str(loyalty_discount),
-        "insurance_covered": str(insurance_covered),
-        "booking_fee": str(booking_fee),
-        "total": str(total),
+        "consultation_fee": number(consultation_fee),
+        "loyalty_discount": number(loyalty_discount),
+        "insurance_covered": number(insurance_covered),
+        "booking_fee": number(booking_fee),
+        "total": number(total),
     }
 
 
@@ -241,6 +252,7 @@ def create_invoice_endpoint():
     return jsonify(invoice), 201
 
 
+@app.get("/api/billing/invoices/<int:appointment_id>")
 @app.get("/api/billing/invoices/appointment/<int:appointment_id>")
 def get_invoice(appointment_id):
     invoice, db_error = database_operation(get_invoice_by_appointment, appointment_id)
@@ -255,6 +267,7 @@ def get_invoice(appointment_id):
     return jsonify(invoice), 200
 
 
+@app.put("/api/billing/invoices/<int:appointment_id>/cancel")
 @app.put("/api/billing/invoices/appointment/<int:appointment_id>/cancel")
 def cancel_invoice_endpoint(appointment_id):
     existing, db_error = database_operation(

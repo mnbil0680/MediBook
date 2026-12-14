@@ -78,8 +78,8 @@ final class ServletSupport {
     }
 
     /**
-     * Forwards a backend {@link ServiceException} back to the given Phase 1 JSP
-     * with {@code errorMessage} set for inline alert rendering.
+     * Sends a backend {@link ServiceException} to error.jsp with the service's
+     * status, code and friendly message. No stack trace ever reaches the page.
      */
     static void forwardWithError(
             HttpServletRequest request,
@@ -87,15 +87,42 @@ final class ServletSupport {
             String jspPath,
             ServiceException ex
     ) throws ServletException, IOException {
+        forwardToError(request, response, ex);
+    }
+
+    static void forwardToError(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            ServiceException ex
+    ) throws ServletException, IOException {
         setCommonAttributes(request);
-        request.setAttribute("statusCode", ex.getStatusCode());
+        int status = ex.getStatusCode();
+        if (status < 400 || status > 599) {
+            status = 502;
+        }
+        response.setStatus(status);
+        request.setAttribute("statusCode", status);
         request.setAttribute("errorCode", ex.getErrorCode());
         request.setAttribute("errorMessage", ex.getMessage());
-        request.getRequestDispatcher(jspPath).forward(request, response);
+        request.getRequestDispatcher("/error.jsp").forward(request, response);
+    }
+
+    static void forwardToError(
+            HttpServletRequest request,
+            HttpServletResponse response,
+            int status,
+            String code,
+            String message
+    ) throws ServletException, IOException {
+        forwardToError(
+                request,
+                response,
+                new ServiceException(status, code, message)
+        );
     }
 
     /**
-     * Forwards a client-input validation error back to the given Phase 1 JSP.
+     * Forwards a client-input validation error back to the active JSP.
      */
     static void forwardWithValidationError(
             HttpServletRequest request,
@@ -103,11 +130,10 @@ final class ServletSupport {
             String jspPath,
             String message
     ) throws ServletException, IOException {
-        forwardWithError(
-                request,
-                response,
-                jspPath,
-                new ServiceException(400, "VALIDATION_ERROR", message)
-        );
+        setCommonAttributes(request);
+        request.setAttribute("statusCode", 400);
+        request.setAttribute("errorCode", "VALIDATION_ERROR");
+        request.setAttribute("errorMessage", message);
+        request.getRequestDispatcher(jspPath).forward(request, response);
     }
 }

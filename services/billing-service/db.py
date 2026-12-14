@@ -33,8 +33,8 @@ def serialize_insurance_plan(row):
     return {
         "plan_code": row["plan_code"],
         "plan_name": row["plan_name"],
-        "coverage_percent": str(money(row["coverage_percent"])),
-        "max_coverage": str(money(row["max_coverage"])),
+        "coverage_percent": float(money(row["coverage_percent"])),
+        "max_coverage": float(money(row["max_coverage"])),
     }
 
 
@@ -46,15 +46,16 @@ def serialize_invoice(row):
     if hasattr(created_at, "isoformat"):
         created_at = created_at.isoformat()
 
+    # Ground rule 2: money is a JSON number (152.00), never the string "152.00".
     return {
         "invoice_id": row["invoice_id"],
         "appointment_id": row["appointment_id"],
         "patient_id": row["patient_id"],
-        "consultation_fee": str(money(row["consultation_fee"])),
-        "loyalty_discount": str(money(row["loyalty_discount"])),
-        "insurance_covered": str(money(row["insurance_covered"])),
-        "booking_fee": str(money(row["booking_fee"])),
-        "total": str(money(row["total"])),
+        "consultation_fee": float(money(row["consultation_fee"])),
+        "loyalty_discount": float(money(row["loyalty_discount"])),
+        "insurance_covered": float(money(row["insurance_covered"])),
+        "booking_fee": float(money(row["booking_fee"])),
+        "total": float(money(row["total"])),
         "status": row["status"],
         "created_at": created_at,
     }
