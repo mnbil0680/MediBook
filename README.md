@@ -91,7 +91,7 @@ MediBook/
     notification-service/      # Flask, port 5005
   web-app/                     # JSP + Jakarta Servlets, Tomcat 8080
   postman/
-    MediBook-24.postman_collection.json
+    medibook-24.postman_collection.json
   docs/
     architecture.svg
     evidence/
@@ -375,7 +375,7 @@ the string `"152.00"`.
 
 ## 8. Postman collection
 
-Import [`postman/MediBook-24.postman_collection.json`](postman/MediBook-24.postman_collection.json).
+Import [`postman/medibook-24.postman_collection.json`](postman/medibook-24.postman_collection.json).
 
 The collection uses these variables:
 
@@ -431,7 +431,7 @@ python3 scripts/verify-billing-formula.py
 The Postman collection can be executed headlessly with Newman:
 
 ```bash
-newman run postman/MediBook-24.postman_collection.json
+newman run postman/medibook-24.postman_collection.json
 ```
 
 Recorded results: 69 smoke checks passed, 8/8 billing cases passed, and
@@ -461,7 +461,7 @@ All services use `TEAM_NUMBER=24`; the clinic is `MediBook-24`, the booking fee 
 - [x] README with team, `T = 24`, architecture, setup, and limitations
 - [x] `database/schema.sql` and `database/sample_data.sql`
 - [x] `database/clinic_user.sql` limited DB user
-- [x] Postman collection `postman/MediBook-24.postman_collection.json`
+- [x] Postman collection `postman/medibook-24.postman_collection.json`
 - [x] Health-check evidence in `docs/evidence/health-check.log`
 - [x] Confirmation that `T = 24` values are used
 - [x] Five services with `config.py`, `/health`, and standard errors
