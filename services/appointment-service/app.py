@@ -25,10 +25,10 @@ def get_doctor(doctor_id):
               if response.status_code == 404:
                   return None, error_response(404, "NOT_FOUND", f"the doctor with id: {doctor_id} not found")
               response.raise_for_status()
-              doctor_data = response.json()
+              
         except requests.exceptions.RequestException as e:
                  return None,error_response(503,"SERVICE_UNAVAILABLE","Doctor Schedule Service Unavailable")
-        return jsonify(doctor_data),None
+        return response.json(),None
 
 def get_slot(slot_id,doctor_id):
     try:
@@ -46,9 +46,34 @@ def get_slot(slot_id,doctor_id):
                                       )
     except requests.exceptions.RequestException as e:
                   return None, error_response(503,"SERVICE_UNAVAILABLE","Doctor Schedule Service Unavailable")
-    return jsonify(response),None    
+    return response.json(),None    
 
-     
+def get_invoice(appointment_id):
+    try:
+              response = requests.get(f"{billing_service_url}/api/billing/invoices/{appointment_id}", timeout=3.0)
+                  
+              if response.status_code == 404:
+                  return None, error_response(404, "NOT_FOUND", f"the appointment with id: {appointment_id} not found")
+              response.raise_for_status()
+              
+                        
+    except requests.exceptions.RequestException as e:
+                  return None, error_response(503,"SERVICE_UNAVAILABLE","Billing Service Unavailable")
+    return response.json(),None    
+
+def increase_visits(patient_id):
+    try:
+                     response = requests.put(f"{patient_service_url}/api/patients/{patient_id}/visits", timeout=3.0)
+                         
+                     if response.status_code == 404:
+                         return None, error_response(404, "NOT_FOUND", f"the patient with id: {patient_id} not found")
+                     response.raise_for_status()
+                     
+                               
+    except requests.exceptions.RequestException as e:
+                         return None, error_response(503,"SERVICE_UNAVAILABLE","Patient Service Unavailable")
+    return response.json(),None
+
 @app.route("/health", methods=["GET"])
 def health():
     """Health check endpoint."""
@@ -146,8 +171,10 @@ def book_appointment():
         invoice_data = response.json()
 
     except requests.exceptions.RequestException as e:
+            update_appointment_status(status='CANCELLED',appointment_id=appointment_id)
+            releaseSlot(slot_id=slot_id)
             return error_response(503, "SERVICE_UNAVAILABLE","Billing Service Unavailable")
-    print(invoice_data)
+    
     """send notification"""
     notification_status = "SENT"
     try:
@@ -157,12 +184,7 @@ def book_appointment():
                                     }
         response = requests.post(f"{notification_service_url}/api/notifications/send",json= payload, timeout=3.0)
         
-        if response.status_code==400:
-                    return error_response(400,"VALIDATION_ERROR","Missing or invalid input")
-        if response.status_code==404:
-                    return error_response(404,"NOT_FOUND","appointment_id not found ")
-        if response.status_code!=201:
-                    notification_status="FAILED"
+        
         response.raise_for_status()
     except requests.exceptions.RequestException as e:
           notification_status = "FAILED"
@@ -226,7 +248,7 @@ def get_patient_appointments():
                 "VALIDATION_ERROR",
                 "Id must be positive"
                 )
-    patient, err = get_patient(patient_id)
+    _, err = get_patient(patient_id)
     if err:
         return err
 
@@ -234,7 +256,7 @@ def get_patient_appointments():
     cursor = conn.cursor(dictionary=True)
     try:
         cursor.execute(
-            "SELECT appointment_id, doctor_id, slot_id, reason, status, created_at, updated_at "
+            "SELECT patient_id, appointment_id, doctor_id, slot_id, reason, status, created_at, updated_at "
             "FROM appointments WHERE patient_id = %s ORDER BY created_at DESC",
             (patient_id,),
         )
@@ -278,14 +300,24 @@ def complete_appointment(appointment_id):
     if appointment["status"]!='CONFIRMED':
           return error_response(409,"VALIDATION_ERROR","Conflict with current state")
     
-    releaseSlot(appointment["slot_id"])
-    
+    _,err=increase_visits(appointment["patient_id"])
+    if err:
+        return err;   
+   
     update_appointment_status('COMPLETED',appointment_id)
     
     doctor_data,err=get_doctor(appointment["doctor_id"])
     if err:
               return err;   
+    slot_data,err=get_slot(appointment["slot_id"],appointment["doctor_id"])
+    if err:
+                return err;   
     
+    invoice_data,err=get_invoice(appointment["appointment_id"])
+    if err:
+                return err;   
+            
+   
     notification_status = "SENT"
     try:
             payload =  {
@@ -294,12 +326,6 @@ def complete_appointment(appointment_id):
                                         }
             response = requests.post(f"{notification_service_url}/api/notifications/send",json= payload, timeout=3.0)
             
-            if response.status_code==400:
-                        return error_response(400,"VALIDATION_ERROR","Missing or invalid input")
-            if response.status_code==404:
-                        return error_response(404,"NOT_FOUND","appointment_id not found ")
-            if response.status_code!=201:
-                        notification_status="FAILED"
             response.raise_for_status()
     except requests.exceptions.RequestException as e:
               notification_status = "FAILED"
