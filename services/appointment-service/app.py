@@ -1,6 +1,6 @@
 import requests
 from flask import Flask, jsonify, request
-from db import get_db_connection
+from db import get_db_connection,serialize_appointment
 from config import Config
 
 
@@ -191,19 +191,38 @@ def calcQuote(patient_id ,doctor_id):
     except requests.exceptions.RequestException as e:
                 return error_response(503, "SERVICE_UNAVAILABLE","Doctor Schedule Service Unavailable")
 
-def getPatient(patient_id):
-       """ get the patient """
-       try:
-             response = requests.get(f"{patient_service_url}/api/patients/{patient_id}", timeout=3.0)
-                  
-             if response.status_code == 404:
-                  return  error_response(404, "NOT_FOUND", f"the patient with id: {patient_id} not found")
-             response.raise_for_status()
-             return response.json()
-       except requests.exceptions.RequestException as e:
-                     return error_response(503, "SERVICE_UNAVAILABLE","Patient Service Unavailable")
-                  
+def get_patient(patient_id):
+    """Fetch patient details from Patient Service. Returns (data, error)."""
+    try:
+        response = requests.get(f"{patient_service_url}/api/patients/{patient_id}", timeout=3.0)
+        if response.status_code == 404:
+            return None, error_response(404, "NOT_FOUND", f"Patient with id {patient_id} not found")
+        response.raise_for_status()
+        return response.json(), None
+    except requests.exceptions.RequestException:
+        return None, error_response(503, "SERVICE_UNAVAILABLE", "Patient Service Unavailable")
 
+
+@app.route("/api/appointments/<int:patient_id>", methods=["GET"])
+def get_patient_appointments(patient_id):
+    patient, err = get_patient(patient_id)
+    if err:
+        return err
+
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT appointment_id, doctor_id, slot_id, reason, status, created_at, updated_at "
+            "FROM appointments WHERE patient_id = %s ORDER BY created_at DESC",
+            (patient_id,),
+        )
+        rows = cursor.fetchall()
+        return jsonify([serialize_appointment(row) for row in rows]), 200
+    finally:
+        cursor.close()
+        conn.close()
+      
 def releaseSlot(slot_id):
       try:
               response = requests.put(f"{doctor_service_url}/api/slots/{slot_id}/release", timeout=3.0)
