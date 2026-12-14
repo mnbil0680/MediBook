@@ -1,15 +1,17 @@
-import os
 from datetime import datetime, timedelta
+
 import mysql.connector
 
+from config import Config
+
+
 def get_db_connection():
-    
     return mysql.connector.connect(
-        host=os.environ.get("DB_HOST", "localhost"),
-        port=int(os.environ.get("DB_PORT", 3306)),
-        user=os.environ.get("DB_USER", "clinic_user"),
-        password=os.environ.get("DB_PASSWORD", "choose_a_password"),
-        database=os.environ.get("DB_NAME", "clinic_system"),
+        host=Config.DB_HOST,
+        port=Config.DB_PORT,
+        user=Config.DB_USER,
+        password=Config.DB_PASSWORD,
+        database=Config.DB_NAME,
     )
 
 
@@ -27,6 +29,7 @@ def serialize_slot(row):
     slot_date = row["slot_date"]
     if hasattr(slot_date, "isoformat"):
         slot_date = slot_date.isoformat()
+
     start_time = row["start_time"]
     if isinstance(start_time, timedelta):
         start_time = (datetime.min + start_time).strftime("%H:%M")
@@ -34,6 +37,7 @@ def serialize_slot(row):
         start_time = start_time.strftime("%H:%M")
     else:
         start_time = str(start_time)[:5]
+
     return {
         "slot_id": row["slot_id"],
         "doctor_id": row["doctor_id"],

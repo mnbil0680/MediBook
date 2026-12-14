@@ -1,13 +1,40 @@
 from datetime import datetime
+
+import mysql.connector
 from flask import Flask, jsonify, request
+
+from config import Config
 from db import get_db_connection, serialize_doctor, serialize_slot
 
 app = Flask(__name__)
+app.config.from_object(Config)
 
 
 def error_response(status_code, code, message):
     """Return the standard JSON error payload required across all services."""
     return jsonify({"error": {"code": code, "message": message}}), status_code
+
+
+@app.errorhandler(mysql.connector.Error)
+def handle_database_error(_error):
+    return error_response(
+        503, "SERVICE_UNAVAILABLE", "Doctor database is unavailable"
+    )
+
+
+@app.errorhandler(404)
+def handle_not_found(_error):
+    return error_response(404, "NOT_FOUND", "Endpoint not found")
+
+
+@app.errorhandler(405)
+def handle_method_not_allowed(_error):
+    return error_response(405, "METHOD_NOT_ALLOWED", "Method not allowed")
+
+
+@app.errorhandler(500)
+def handle_internal_error(_error):
+    return error_response(500, "INTERNAL_ERROR", "An unexpected server error occurred")
 
 
 def _transition_slot_status(slot_id, from_status, to_status, conflict_code, conflict_message):
@@ -172,4 +199,4 @@ def release_slot(slot_id):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5002, debug=True)
+    app.run(host="0.0.0.0", port=5002, debug=Config.FLASK_DEBUG)

@@ -1,16 +1,26 @@
 import re
-import requests
+
 import mysql.connector
+import requests
 from flask import Flask, jsonify, request
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from db import BILLING_SERVICE_URL, get_db_connection
+from config import Config
+from db import get_db_connection
 
 app = Flask(__name__)
+app.config.from_object(Config)
 
 
 def error_response(status_code: int, code: str, message: str):
     return jsonify({"error": {"code": code, "message": message}}), status_code
+
+
+@app.errorhandler(mysql.connector.Error)
+def handle_database_error(_error):
+    return error_response(
+        503, "SERVICE_UNAVAILABLE", "Patient database is unavailable"
+    )
 
 
 @app.errorhandler(404)
@@ -20,7 +30,7 @@ def handle_not_found(_err):
 
 @app.errorhandler(405)
 def handle_method_not_allowed(_err):
-    return error_response(400, "VALIDATION_ERROR", "Method not allowed")
+    return error_response(405, "METHOD_NOT_ALLOWED", "Method not allowed")
 
 
 @app.errorhandler(500)
@@ -67,7 +77,7 @@ def register_patient():
         clean_plan = str(insurance_plan_code).strip().upper()
         try:
             resp = requests.get(
-                f"{BILLING_SERVICE_URL}/api/billing/plans/{clean_plan}",
+                f"{app.config['BILLING_SERVICE_URL']}/api/billing/plans/{clean_plan}",
                 timeout=3,
             )
             if resp.status_code == 404:
@@ -225,4 +235,4 @@ def increment_visits(patient_id: int):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5004, debug=True)
+    app.run(host="0.0.0.0", port=5004, debug=Config.FLASK_DEBUG)

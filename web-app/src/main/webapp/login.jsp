@@ -1,4 +1,11 @@
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
+<%@ page import="com.clinic.client.ServiceConfig" %>
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%
+    if (request.getAttribute("clinicName") == null) {
+        request.setAttribute("clinicName", ServiceConfig.getClinicName());
+    }
+%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,7 +13,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#0E1A5C">
     <meta name="description" content="Sign in to your MediBook patient account.">
-    <title>Sign in — MediBook</title>
+    <title>Sign in — <c:out value="${clinicName}" /></title>
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,40 +26,40 @@
 <div class="auth-page">
     <div class="auth-shell">
         <aside class="auth-aside">
-            <a class="brand" href="index.jsp" aria-label="MediBook home">
+            <a class="brand" href="login.jsp" aria-label="MediBook home">
                 <span class="brand__mark" aria-hidden="true">
                     <img class="brand__mark-img" src="assets/logo-mark.svg" alt="" width="42" height="42">
                 </span>
-                <span class="brand__name">Medi<span>Book</span><span class="brand__tag">Clinic appointments</span></span>
+                <span class="brand__name">Medi<span>Book</span><span class="brand__tag"><c:out value="${clinicName}" /></span></span>
             </a>
 
             <div class="auth-aside__body">
                 <h2>Good care starts with a simple hello.</h2>
-                <p>Sign in to manage your appointments, review visit details and keep your care in one calm place.</p>
+                <p>Sign in to browse specialists and check available clinic time slots.</p>
 
                 <ul class="check-list">
                     <li>
                         <span class="check-list__icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
                         </span>
-                        Book and reschedule in seconds
+                        Browse doctors and filter by specialty
                     </li>
                     <li>
                         <span class="check-list__icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
                         </span>
-                        See prices after insurance &amp; loyalty discounts
+                        View consultation fees and room numbers
                     </li>
                     <li>
                         <span class="check-list__icon" aria-hidden="true">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
                         </span>
-                        Get email and SMS confirmations
+                        See open time slots grouped by date
                     </li>
                 </ul>
 
                 <div class="auth-quote">
-                    <strong>“The whole visit took less time than the queue at my old clinic.”</strong><br>
+                    <strong>“Finding an open time slot took less than a minute.”</strong><br>
                     Nour A. &middot; patient since 2024
                 </div>
             </div>
@@ -60,11 +67,18 @@
 
         <main class="auth-main">
             <div class="auth-main__top">
-                <span>New to MediBook? <a href="register.jsp">Create account</a></span>
+                <span>New to <c:out value="${clinicName}" />? <a href="register.jsp">Create account</a></span>
             </div>
 
             <h1 class="auth-title">Welcome back</h1>
-            <p class="auth-sub">Sign in to book a visit or manage your appointments.</p>
+            <p class="auth-sub">Sign in to browse doctors and available appointment slots.</p>
+
+            <c:if test="${not empty errorMessage}">
+                <div class="alert alert--error" role="alert">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+                    <span><c:out value="${errorMessage}" /></span>
+                </div>
+            </c:if>
 
             <div class="alert alert--error" data-flash role="status" aria-live="polite" hidden></div>
 
@@ -77,6 +91,7 @@
                             id="login-email"
                             type="email"
                             name="email"
+                            value="<c:out value='${formEmail}' />"
                             placeholder="you@example.com"
                             autocomplete="email"
                             required
@@ -104,14 +119,6 @@
                         </button>
                     </div>
                     <span class="field-error">Please enter your password.</span>
-                </div>
-
-                <div class="checkbox-row">
-                    <label class="checkbox">
-                        <input type="checkbox" name="rememberMe" value="true">
-                        <span>Keep me signed in</span>
-                    </label>
-                    <a href="#">Forgot password?</a>
                 </div>
 
                 <button class="btn btn-primary btn-block auth-submit" type="submit">
