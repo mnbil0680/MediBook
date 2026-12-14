@@ -123,7 +123,7 @@ def book_appointment():
         response = requests.post(f"{billing_service_url}/api/billing/invoices",json=payload, timeout=3.0)
 
         if(response.status_code in (400 ,404 ,409)):
-            cancelAppointment(appointment_id=appointment_id)
+            update_appointment_status(status='CANCELLED',appointment_id=appointment_id)
             releaseSlot(slot_id=slot_id)
             
         if response.status_code==400:
@@ -244,6 +244,24 @@ def get_appointment(appointment_id):
     finally:
         cursor.close()
         conn.close()
+@app.route("/api/appointments/<int:appointment_id>/complete", methods=["PUT"])
+def complete_appointment(appointment_id):
+     
+     conn = get_db_connection()
+     cursor = conn.cursor(dictionary=True)
+     try:
+            cursor.execute(
+                "update appointments set  "
+                "FROM appointments WHERE appointment_id = %s ",
+                (appointment_id,),
+            )
+            row = cursor.fetchone()
+            if row is None:
+                return error_response(404, "NOT_FOUND", f"Appointment {appointment_id} not found")
+            return jsonify(serialize_appointment(row)), 200
+     finally:
+            cursor.close()
+            conn.close()
 def releaseSlot(slot_id):
       try:
               response = requests.put(f"{doctor_service_url}/api/slots/{slot_id}/release", timeout=3.0)
@@ -258,7 +276,7 @@ def releaseSlot(slot_id):
       except requests.exceptions.RequestException as e:
                   return error_response(503, "SERVICE_UNAVAILABLE","Doctor Schedule Service Unavailable")
                 
-def cancelAppointment(status,appointment_id):
+def update_appointment_status(status,appointment_id):
         try:
                 conn = get_db_connection()
                 cursor = conn.cursor(dictionary=True)
