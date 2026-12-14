@@ -1,6 +1,6 @@
 import requests
 from flask import Flask, jsonify, request
-from db import get_db_connection,serialize_appointment,serialize_doctor,serialize_slot
+from db import get_db_connection,serialize_appointment
 from config import Config
 
 
