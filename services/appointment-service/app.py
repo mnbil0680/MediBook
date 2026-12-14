@@ -222,7 +222,25 @@ def get_patient_appointments(patient_id):
     finally:
         cursor.close()
         conn.close()
-      
+
+@app.route("/api/appointments/<int:appointment_id>", methods=["GET"])
+def get_appointment(appointment_id):
+   
+    conn = get_db_connection()
+    cursor = conn.cursor(dictionary=True)
+    try:
+        cursor.execute(
+            "SELECT appointment_id, doctor_id, slot_id, reason, status, created_at, updated_at "
+            "FROM appointments WHERE appointment_id = %s ",
+            (appointment_id,),
+        )
+        row = cursor.fetchone()
+        if row is None:
+            return error_response(404, "NOT_FOUND", f"Appointment {appointment_id} not found")
+        return jsonify(serialize_appointment(row)), 200
+    finally:
+        cursor.close()
+        conn.close()
 def releaseSlot(slot_id):
       try:
               response = requests.put(f"{doctor_service_url}/api/slots/{slot_id}/release", timeout=3.0)
