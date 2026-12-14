@@ -1,0 +1,12 @@
+Booking compensation check — Billing Service stopped
+Command: POST http://localhost:5001/api/appointments/book
+Payload: {"patient_id":1,"doctor_id":1,"slot_id":4,"reason":"Billing outage evidence"}
+HTTP 503
+{"error":{"code":"SERVICE_UNAVAILABLE","message":"Billing Service is unavailable"}}
+
+Slot 4 after failed booking:
+{"slot_id":4,"status":"AVAILABLE"}
+Patient 1 appointments after failed booking:
+{"appointment_id":3,"slot_id":4,"status":"CANCELLED","reason":"Billing outage evidence"}
+{"appointment_id":2,"slot_id":4,"status":"CANCELLED","reason":"Follow-up"}
+{"appointment_id":1,"slot_id":2,"status":"COMPLETED","reason":"Chest pain"}

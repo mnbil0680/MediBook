@@ -1,4 +1,3 @@
 POST /api/billing/quote with Patient Service stopped
 HTTP 503
 {"error":{"code":"SERVICE_UNAVAILABLE","message":"Patient Service is unavailable"}}
-

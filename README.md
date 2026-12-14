@@ -97,6 +97,10 @@ MediBook/
     evidence/
       health-check.log
       503-response.log
+      booking-compensation.log
+      billing-formula.log
+      postman-newman.log
+      phase-2-3-evidence.md
   scripts/
     smoke-test.sh
 ```

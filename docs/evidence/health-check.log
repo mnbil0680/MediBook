@@ -86,7 +86,7 @@
   SKIP  503 example (set TEST_503=1 after stopping Patient Service)
 
 == 11. Web app: JSP pages through Servlets ==
-  PASS  Tomcat web app responds at http://localhost:8090/medibook/
+  PASS  Tomcat web app responds at http://localhost:8091/medibook/
   PASS  Web login redirects to the doctor list
   PASS  book.jsp quote page renders the price breakdown
   PASS  my-appointments.jsp renders for the signed-in patient

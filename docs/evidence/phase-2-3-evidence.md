@@ -1,7 +1,7 @@
 # MediBook-24 — Phase 2 + 3 evidence
 
-Date: 2026-12-14  
-Baseline commit: `dfbfe70` (`Lock down the API contract`)  
+Date: 2026-12-14
+Baseline commit: `dfbfe70` (`Lock down the API contract`)
 Team: `T = 24` → clinic `MediBook-24`, booking fee `44.00 EGP`, loyalty
 threshold `3` completed visits, loyalty discount flat `10%`.
 
@@ -84,6 +84,11 @@ A dependency outage was also verified separately: with Patient Service stopped,
 `POST /api/billing/quote` returned HTTP 503 with
 `{"error":{"code":"SERVICE_UNAVAILABLE","message":"Patient Service is unavailable"}}`.
 Output: [`503-response.log`](503-response.log).
+
+The booking compensation path was verified with Billing Service stopped. Booking
+returned HTTP 503, the inserted appointment remained `CANCELLED`, and the
+reserved slot returned to `AVAILABLE`, so no orphan booking was left behind.
+Output: [`booking-compensation.log`](booking-compensation.log).
 
 ## Postman / Newman
 
