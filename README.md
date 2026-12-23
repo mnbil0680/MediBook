@@ -1,10 +1,56 @@
-# MediBook-24 — Clinic Appointment System
+<p align="center">
+  <img src="screenshots/medibook.webp" alt="MediBook-24 banner — Find the right clinic specialist in minutes" width="100%">
+</p>
 
-**Course:** IS434 Service-Oriented Architecture  
-**Project:** SOA Project — Clinic Appointment System  
-**Team number:** T = 24  
-**Clinic name:** MediBook-24  
-**Repository:** https://github.com/mnbil0680/MediBook
+<h1 align="center">MediBook-24 — Clinic Appointment System</h1>
+
+<p align="center">
+  <strong>IS434 Service-Oriented Architecture</strong> · SOA Project — Clinic Appointment System<br>
+  <strong>Team T = 24</strong> · <strong>Clinic:</strong> MediBook-24 · <strong>Booking fee:</strong> 44.00 EGP
+</p>
+
+<p align="center">
+  <a href="https://github.com/mnbil0680/MediBook"><img src="https://img.shields.io/badge/GitHub-Repository-181717?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub repository"></a>
+  <a href="https://gitdiagram.com/mnbil0680/medibook/"><img src="https://img.shields.io/badge/GitDiagram-Interactive%20Architecture-6C47FF?style=for-the-badge&amp;logo=diagramsdotnet&amp;logoColor=white" alt="Interactive architecture diagram on GitDiagram"></a>
+  <a href="docs/architecture.svg"><img src="https://img.shields.io/badge/Architecture-SVG%20Diagram-0B7285?style=for-the-badge&amp;logo=svg&amp;logoColor=white" alt="Local architecture diagram SVG"></a>
+</p>
+
+## Tech Stack
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&amp;logo=python&amp;logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/Flask-3.1-000000?style=for-the-badge&amp;logo=flask&amp;logoColor=white" alt="Flask 3.1">
+  <img src="https://img.shields.io/badge/MySQL-8.0-4479A1?style=for-the-badge&amp;logo=mysql&amp;logoColor=white" alt="MySQL 8.0">
+  <img src="https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&amp;logo=openjdk&amp;logoColor=white" alt="Java 17">
+  <img src="https://img.shields.io/badge/JSP%20%2B%20Jakarta%20Servlets-6C757D?style=for-the-badge&amp;logo=openjdk&amp;logoColor=white" alt="JSP and Jakarta Servlets">
+  <img src="https://img.shields.io/badge/Apache%20Tomcat-10.5-F8DC75?style=for-the-badge&amp;logo=apachetomcat&amp;logoColor=black" alt="Apache Tomcat 10.5">
+  <img src="https://img.shields.io/badge/Maven-3.9-C71A36?style=for-the-badge&amp;logo=apachemaven&amp;logoColor=white" alt="Maven 3.9">
+  <img src="https://img.shields.io/badge/HTML5-E34F26?style=for-the-badge&amp;logo=html5&amp;logoColor=white" alt="HTML5">
+  <img src="https://img.shields.io/badge/CSS3-1572B6?style=for-the-badge&amp;logo=css&amp;logoColor=white" alt="CSS3">
+  <img src="https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&amp;logo=javascript&amp;logoColor=black" alt="JavaScript">
+  <img src="https://img.shields.io/badge/REST%20%2F%20JSON-00A86B?style=for-the-badge&amp;logo=json&amp;logoColor=white" alt="REST APIs with JSON">
+  <img src="https://img.shields.io/badge/DBeaver-Database%20Client-382923?style=for-the-badge&amp;logo=dbeaver&amp;logoColor=white" alt="DBeaver database client">
+  <img src="https://img.shields.io/badge/Postman%20%2B%20Newman-API%20Testing-FF6C37?style=for-the-badge&amp;logo=postman&amp;logoColor=white" alt="Postman and Newman API testing">
+</p>
+
+## Screenshots
+
+<p align="center"><em>Patient portal, booking flow, doctor dashboard, visit history, and the MySQL database.</em></p>
+
+| | |
+|:---:|:---:|
+| <img src="screenshots/01-login.png" alt="MediBook-24 patient sign-in page" width="100%"> | <img src="screenshots/02-register.png" alt="MediBook-24 patient registration page" width="100%"> |
+| **Sign in** | **Patient registration** |
+| <img src="screenshots/03-doctors.png" alt="Doctor directory with specialty filters" width="100%"> | <img src="screenshots/04-slots.png" alt="Available appointment slots grouped by date" width="100%"> |
+| **Doctor directory** | **Available slots** |
+| <img src="screenshots/myvisits.png.jpg" alt="My visits page with invoice total and visit status" width="100%"> | <img src="screenshots/doctor-dashboard.png" alt="Doctor dashboard day view with F1 filtering and appointment completion" width="100%"> |
+| **My visits** | **Doctor dashboard (F1)** |
+
+<p align="center">
+  <img src="screenshots/database.jpg" alt="MySQL clinic_system database in DBeaver showing the appointments table" width="85%">
+</p>
+
+<p align="center"><em>MySQL <code>clinic_system</code> database in DBeaver</em></p>
 
 ---
 
@@ -48,6 +94,18 @@ MediBook-24 is split into:
 
 Services communicate only through **REST APIs with JSON**. No service reads another service’s tables.
 
+### Architecture diagram
+
+[![Open the interactive architecture diagram on GitDiagram](https://img.shields.io/badge/GitDiagram-Open%20Interactive%20Diagram-6C47FF?style=for-the-badge&logo=diagramsdotnet&logoColor=white)](https://gitdiagram.com/mnbil0680/medibook/)
+
+<p align="center">
+  <a href="https://gitdiagram.com/mnbil0680/medibook/">
+    <img src="docs/architecture.svg" alt="MediBook-24 architecture diagram" width="100%">
+  </a>
+</p>
+
+Interactive repository diagram: <https://gitdiagram.com/mnbil0680/medibook/>
+
 ### Ports
 
 | Part | Technology | Port |
@@ -79,7 +137,11 @@ The Appointment Service coordinates booking, cancellation, completion, and resch
 ```text
 MediBook/
   README.md
+  manage-medibook.sh          # full-stack manager (frontend, services, DB, testing)
+  TESTING.md                  # generated manual testing guide + seeded credentials
+  screenshots/                # README banner and application screenshots
   database/
+    README.md
     schema.sql
     sample_data.sql
     clinic_user.sql
@@ -103,6 +165,8 @@ MediBook/
       phase-2-3-evidence.md
   scripts/
     smoke-test.sh
+    verify-billing-formula.py
+    seed-testing-data.py
 ```
 
 ---
@@ -130,6 +194,9 @@ mysql -u root -p < database/schema.sql
 mysql -u root -p < database/sample_data.sql
 mysql -u root -p < database/clinic_user.sql
 ```
+
+Database credentials, CLI access, and DBeaver connection steps are documented in
+[`database/README.md`](database/README.md).
 
 The sample data provides:
 
@@ -206,10 +273,10 @@ sudo cp target/medibook.war /var/lib/tomcat10/webapps/
 sudo systemctl restart tomcat10
 ```
 
-Or use the helper menu:
+Or use the full-stack manager (frontend, Flask services, MySQL, DBeaver):
 
 ```bash
-./manage-frontend.sh
+./manage-medibook.sh
 ```
 
 Then open <http://localhost:8080/medibook/>.
@@ -443,7 +510,60 @@ All services use `TEAM_NUMBER=24`; the clinic is `MediBook-24`, the booking fee 
 
 ---
 
-## 10. Known limitations
+## 10. Testing
+
+The full-stack manager has a dedicated **Testing** section:
+
+```bash
+./manage-medibook.sh
+# choose: 4) Testing
+```
+
+| Testing option | What it does |
+|---|---|
+| 1) Run Postman collection | Cleans old `noura/omar/salma@example.com` test data, then runs `postman/medibook-24.postman_collection.json` with Newman (`npx --yes newman` if Newman is not installed globally). |
+| 2) Run API smoke test | Runs `scripts/smoke-test.sh` against all five services and the JSP pages. |
+| 3) Verify billing formula | Runs the 8 documented billing cases offline. |
+| 4) Generate & seed fake data | Inserts a comprehensive fake data set and regenerates [`TESTING.md`](TESTING.md). |
+| 5) Clean up Postman/smoke-test data | Removes the `noura/omar/salma@example.com` test records and releases their slots. |
+| 6) Show testing guide | Opens the generated [`TESTING.md`](TESTING.md). |
+| 7) Clean up seeded fake data | Removes only the seeded `@medibook.test` patients, `SIM-*` doctors, and their related rows. |
+
+Equivalent CLI shortcuts:
+
+```bash
+./manage-medibook.sh testing   # open the Testing menu
+./manage-medibook.sh postman   # run the Postman collection with Newman
+./manage-medibook.sh seed      # seed fake data and write TESTING.md
+```
+
+### Seeded fake data and manual guide
+
+`./manage-medibook.sh seed` (or **Testing → 4**) calls
+[`scripts/seed-testing-data.py`](scripts/seed-testing-data.py) and creates:
+
+- **10 extra doctors** in rooms `SIM-*` across 10 specialties with fees from `420.00` to `800.00`.
+- **760 slots** (past and future, `AVAILABLE` and `BOOKED`).
+- **70 patients** (`user1@medibook.test` … `user60@medibook.test` + 10 named scenario accounts)
+  using all plan types (`None`, `BASIC`, `GOLD`, `STAFF`) and visit counts below, at, and above the loyalty threshold.
+- **CONFIRMED, COMPLETED, and CANCELLED appointments** (81 / 157 / 40) with matching
+  `ISSUED` / `CANCELLED` invoices and `EMAIL` + `SMS` notification log rows.
+- **`TESTING.md`** — regenerated with copy-paste credentials, patient/doctor IDs,
+  expected billing numbers, doctor-dashboard URLs, and step-by-step manual scenarios.
+  Every seeded password is `secret123`. The featured GOLD example is
+  `user55@medibook.test` (patient ID 55, GOLD plan, 3 completed visits), and
+  `gold.loyal@medibook.test` demonstrates the GOLD loyalty quote flow.
+- Note: the web app has no separate doctor login; to open the doctor dashboard, log in
+  as any seeded patient first, then open the `doctor-dashboard?doctorId=...&date=...`
+  URL listed in `TESTING.md`.
+
+Re-seeding cleans only the generated `@medibook.test` / `SIM-*` records before
+inserting them again, so the original sample doctors and manually created data remain untouched.
+The cleanup steps use the admin MySQL user through the manager's existing sudo/password flow.
+
+---
+
+## 11. Known limitations
 
 - Notification delivery is **simulated**: messages are composed, printed to the Notification Service terminal, and stored in `notification_log`; no real email/SMS gateway is called.
 - Authentication is session-based in the JSP app. There are no JWT or API tokens between services yet.
@@ -455,7 +575,7 @@ All services use `TEAM_NUMBER=24`; the clinic is `MediBook-24`, the booking fee 
 
 ---
 
-## 11. Submission checklist
+## 12. Submission checklist
 
 - [x] GitHub repository link
 - [x] README with team, `T = 24`, architecture, setup, and limitations

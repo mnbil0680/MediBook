@@ -53,6 +53,17 @@ public class LoginServlet extends HttpServlet {
             session.setAttribute("patient_name", patient.getName());
             response.sendRedirect(request.getContextPath() + "/doctors");
         } catch (ServiceException ex) {
+            if (ex.getStatusCode() == 401
+                    || ex.getStatusCode() == 400
+                    || "INVALID_CREDENTIALS".equals(ex.getErrorCode())) {
+                ServletSupport.forwardWithValidationError(
+                        request,
+                        response,
+                        "/login.jsp",
+                        "Invalid email or password. Please check your details and try again."
+                );
+                return;
+            }
             ServletSupport.forwardWithError(request, response, "/login.jsp", ex);
         }
     }

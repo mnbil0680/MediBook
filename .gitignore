@@ -58,6 +58,7 @@ ENV/
 .env
 .env.*
 !.env.example
+.medibook.env
 *.pem
 *.key
 secrets/
@@ -81,6 +82,7 @@ yarn-error.log*
 data/
 pgdata/
 mysql/
+.run/
 
 # ---------------------------------------------------------------------------
 # IDEs / editors
